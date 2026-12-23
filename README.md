@@ -26,7 +26,7 @@ No celular, o volante e os pedais aparecem na tela.
 
 A cada 3 carretas, mais ou menos, o Jean, líder da expedição, oferece duas missões e você escolhe uma:
 
-- **Pedágio**: tirar a produção da esteira antes que ela encha
+- **Pedágio**: bater a meta de cargas da produção em 75 segundos, cada cor no seu lugar (guardar, embarcar ou refugo)
 - **Picking**: separar as cargas de um pedido na área de separação
 - **Avaria**: achar a carga estragada e levar para a área de avaria
 - **Inventário**: bipar etiquetas no tempo do laser
