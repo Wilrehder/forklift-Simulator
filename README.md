@@ -24,7 +24,20 @@ No celular, o volante e os pedais aparecem na tela.
 
 ### Missões
 
-De vez em quando, o Jean, líder da expedição, oferece duas missões rápidas e você escolhe uma: **Inventário** (bipar 1 ou 2 etiquetas, no tempo do laser) ou **Descarga** (guardar 1 ou 2 cargas no estoque).
+A cada 3 carretas, mais ou menos, o Jean, líder da expedição, oferece duas missões e você escolhe uma:
+
+- **Pedágio**: tirar a produção da esteira antes que ela encha
+- **Picking**: separar as cargas de um pedido na área de separação
+- **Avaria**: achar a carga estragada e levar para a área de avaria
+- **Inventário**: bipar etiquetas no tempo do laser
+- **Descarga**: guardar no estoque o que chegou
+
+### Durante a corrida
+
+- **Carreta relâmpago**: uma carga só, pouco tempo, vale o dobro
+- **Hora do rush**: tudo vale o triplo por 40 segundos
+- **Corrida com o colega**: quem fechar a carreta primeiro ganha
+- **Turno da noite**: a partir do nível 4
 
 ### Celular como controle
 
