@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <title>Simulador de Empilhadeira 3D</title>
 <meta name="claude:search" content="Jogo 3D de empilhadeira em português: uma expedição de papel sobre plataforma elevada, com 6 ruas de bobinas e pallets empilhados e carretas sider carregadas pela lateral. Chega uma ordem de carregamento com foto e endereço de cada material, o jogador segue a rota no chão, busca os pallets e fecha o caminhão. O garfo sobe e desce por nível, e a carga cai se for levada alta e rápido demais, e dá para fazer drift. Pontos por entrega, sequência limpa e manobra; batida tira pontos. Escolhe entre garfo para pallets e clamp para bobinas, com oficina para trocar. Três modos: Tranquilo, com ordens sem pressa; Ranqueada, infinita com três vidas, multiplicador e cargas especiais; e Turno, contra o relógio, com duas carretas com prazo, imprevistos, melhorias e loja. Volante e pedais na tela, ou teclado. Forklift, warehouse order picking, truck loading game.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Empilhadeira"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b2530">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;600&display=swap">
 <style>
 /* Galpão de expedição claro: concreto, laranja de máquina, azul de porta-pallets */
-:root{color-scheme:light;--ink:#1b2530;--paper:#fff;--or:#ff6a13;--blue:#1c5fa8;--ok:#138a4e}
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);color-scheme:light;--ink:#1b2530;--paper:#fff;--or:#ff6a13;--blue:#1c5fa8;--ok:#138a4e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 /* sem zoom do navegador durante o jogo: pinça e toque duplo */
 html,body,body *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#menu,#menu *{touch-action:pan-y}
@@ -25,7 +30,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <canvas id="c" aria-label="Pátio em 3D"></canvas>
 
 <style>
-#top{position:fixed;left:10px;right:10px;top:10px;display:grid;gap:7px;justify-items:center;pointer-events:none}
+#top{position:fixed;left:calc(10px + var(--sl));right:calc(10px + var(--sr));top:calc(10px + var(--st));display:grid;gap:7px;justify-items:center;pointer-events:none}
 #row{display:flex;gap:8px;width:100%;max-width:460px}
 #task{flex:1;display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:14px;background:#ffffffeb;text-align:left;pointer-events:auto;font:400 13px/1.15 Saira,sans-serif}
 #task img{width:50px;height:50px;border-radius:10px;flex:none;background:#dfe7ec}
@@ -59,9 +64,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #bd{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #bd span{position:absolute;left:0;top:0;width:52px;height:27px;margin:-13px 0 0 -26px;display:grid;place-items:center;white-space:nowrap;color:#fff;font:700 16px/1 "Saira Condensed",sans-serif;background:#0873b5;border:2px solid #fff;border-radius:5px;will-change:transform}
 #bd .o{border-radius:14px}#bd .b1{background:#c41a79}#bd .l{width:64px;margin-left:-32px}#bd .of{background:#ff6a13;color:#1b1206;width:62px;margin-left:-31px}#bd .u{background:#ffd23d;color:#1b2530}
-#cv{position:fixed;right:10px;top:232px;display:flex;align-items:center;gap:9px;padding:7px 12px 11px 7px;border-radius:14px;background:#ffd23d;text-align:left;font:400 13px/1.25 Saira,sans-serif;overflow:hidden;box-shadow:0 4px 0 #1b253040;animation:entra .25s}
+#cv{position:fixed;right:calc(10px + var(--sr));top:calc(232px + var(--st));display:flex;align-items:center;gap:9px;padding:7px 12px 11px 7px;border-radius:14px;background:#ffd23d;text-align:left;font:400 13px/1.25 Saira,sans-serif;overflow:hidden;box-shadow:0 4px 0 #1b253040;animation:entra .25s}
 #cv img{width:50px;height:50px;border-radius:9px}#cv b{display:block;font-size:19px;line-height:1.1}#cv strong{display:block;margin-top:4px;padding:5px 0;border-radius:8px;background:var(--ink);color:#fff;text-align:center;font-size:15px}#cv i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#c8261c;transform-origin:left}#cv kbd{font:inherit;opacity:.75}@media(hover:none){#cv kbd{display:none}}
-@keyframes entra{from{transform:translateX(110%)}}@media(max-height:480px){#cv{top:120px}}
+@keyframes entra{from{transform:translateX(110%)}}
 #rl{min-width:78px;display:grid;place-items:center;border-radius:12px;background:var(--ink);color:#fff;font-size:36px;line-height:1;font-variant-numeric:tabular-nums}
 #rl.r{background:#c8261c;animation:pul2 .5s infinite alternate}@keyframes pul2{to{transform:scale(1.07)}}
 #rl.vd s{display:inline}#rl.vd{order:3;line-height:.95;padding:4px 0;font-size:31px}#rl.vd small{display:block;font:400 16px/1 system-ui,sans-serif;color:#ff5a4e;white-space:nowrap}.vd s{text-decoration:none;opacity:.28}#rl.vd.r{animation:none;background:#7d120c}b.vd{color:#d8281e}
@@ -83,7 +88,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <div id="pop" aria-live="polite"></div>
 
 <style>
-#ctl{position:fixed;left:16px;right:16px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#ctl{position:fixed;left:calc(16px + var(--sl));right:calc(16px + var(--sr));bottom:max(18px,calc(var(--sb) + 4px));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
 #zona{position:fixed;left:0;bottom:0;width:50%;height:46%;pointer-events:auto;touch-action:none}
 /* tutorial do volante: escurece o jogo e deixa só o volante em evidência */
 #tu{position:fixed;inset:0;background:#0f171ec4;pointer-events:none}
@@ -142,6 +147,33 @@ body.fl #top,body.fl #ctl,body.fl #bd,body.fl #cv,body.fl #pop,body.ld #ctl,body
 </style>
 <div id="glow" aria-hidden="true"></div><div id="esc" aria-hidden="true"><b id="esN"></b><span id="esD"></span></div>
 <div id="gi" role="status" hidden><b id="giT"></b><span id="giD"></span><i>Toque para continuar</i></div>
+<style>
+@media(max-height:480px) and (orientation:landscape){
+ #top{top:calc(6px + var(--st));grid-template-columns:minmax(0,210px) minmax(0,1fr) auto;gap:6px;align-items:start;justify-items:stretch}
+ #row{display:contents}#task{grid-column:1;grid-row:1;height:38px;padding:2px 6px 2px 8px;border-radius:11px;gap:6px;font-size:10.5px;line-height:1.1}#task img{width:30px;height:30px;border-radius:7px;margin-left:-4px}#tA{font-size:18px}#dir{width:29px;height:29px}#np{min-width:44px;font-size:10px}#np b{font-size:16px}#mb{height:3px}
+ #bMenu{grid-column:3;grid-row:1;width:38px;height:38px;border-radius:11px;align-self:start}#bMenu svg{width:20px}
+ #tn{grid-column:2;grid-row:1;max-width:330px;height:38px;gap:6px}#tn button{padding:3px 8px 5px;border-radius:11px;font-size:11.5px;line-height:1.2}#tn button b{font-size:14px}#tn button i{height:3px}#tn s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #rl,#rl.vd{min-width:58px;font-size:20px;line-height:.95;padding:2px 0;border-radius:11px}#rl.vd small{font-size:11px}
+ #msn{padding:3px 50px 5px 9px;font-size:11px;line-height:1.15;white-space:nowrap;border-radius:11px}#msn b{font-size:15px}#msn em{font-size:19px;right:8px;top:7px}#msn i{height:3px}
+ #evb{grid-column:2;grid-row:2;justify-self:start;padding:2px 10px;font-size:12px;gap:7px;border-radius:9px}#evb b{font-size:14.5px}
+ #hint{grid-column:1/-1;grid-row:3;justify-self:center;max-width:min(520px,62vw);padding:3px 11px;font-size:12.5px;line-height:1.2;border-radius:9px;text-align:center}
+ #th{grid-column:1/-1;grid-row:4;justify-self:center;padding:4px}#th button,#th .v0,#th .v1{width:60px;height:78px;padding-top:44px;background-size:60px 44px;font-size:14px;line-height:16px}#th small{font-size:11px;line-height:12px}
+ #ctl{bottom:max(12px,calc(var(--sb) - 4px))}#vol,#joy{width:122px;height:122px}#knob{left:31px;top:31px}
+ #rg{display:flex;align-items:flex-end;gap:9px}#gar{flex-direction:column-reverse;gap:3px;padding:4px;border-radius:15px}#gar div{width:54px;height:43px;border-radius:11px}#gar svg{width:24px}#gar b{font-size:16px;width:auto}
+ #ped{gap:7px}#fr{width:84px;height:92px}#re{width:58px;height:72px}#ped div{font-size:18px}
+ #cv{top:calc(52px + var(--st));padding:4px 9px 8px 5px;font-size:11.5px;max-width:230px}#cv img{width:38px;height:38px}#cv b{font-size:16px}#cv strong{font-size:12px;padding:3px 7px;white-space:nowrap}
+ #cv.ler,body.tec #cv.ler,body.cel #cv.ler{bottom:calc(14px + var(--sb));padding:5px 12px;min-width:170px}#cv.ler b{font-size:19px}
+ #pop{top:24%}#pop b{font-size:32px}#pop span{font-size:16px}
+ #bd span{font-size:14px;height:23px;width:46px}
+ #card{padding:14px 18px;border-radius:17px}#lg{width:104px;margin-bottom:5px}#card h1{font-size:25px}#card p{margin-bottom:9px;font-size:14.5px}#go{min-height:46px;font-size:21px}
+ #fala{padding-left:calc(12px + var(--sl));padding-right:calc(12px + var(--sr))}#fala>div{padding:10px 12px;gap:7px 12px}#fala p{font-size:15px}#faN{font-size:21px}#faI{height:62px;width:57px}#fala>div{grid-template-columns:57px 1fr}#faO button{min-height:50px;padding:6px 12px;font-size:13px}#faO b{font-size:19px}
+ #lei{padding:9px 12px;display:grid;grid-template-columns:1.3fr 1fr;gap:6px 12px;width:min(600px,82vw)}#leE{grid-row:1/3;height:168px}#leR{align-self:end}#leB{min-height:76px}
+ #gi b{font-size:44px}#gi span{font-size:15px}
+}
+#pwa{display:block;width:100%;background:none;text-decoration:underline;text-underline-offset:3px;font:400 15px Saira,sans-serif;color:var(--blue);min-height:40px;margin-top:8px}
+#ios{position:fixed;inset:0;z-index:4;background:#0f171ed0;display:flex;padding:16px;overflow:auto}#ios>div{margin:auto;width:100%;max-width:400px;background:#fff;border-radius:20px;padding:20px}#ios h2{font-size:30px;line-height:1.05;margin:0 0 8px}#ios ol{margin:0 0 12px;padding-left:22px;line-height:1.5}#ios li{margin-bottom:6px}#ios p{margin:0 0 6px;font-size:14.5px}
+</style>
+<div id="ios" role="dialog" aria-labelledby="ioT" hidden><div><h2 id="ioT">Instalar como app</h2><ol id="ioL"></ol><p id="ioP"></p><button id="ioF" class="bs">Entendi</button></div></div>
 <div id="fala" role="dialog" aria-labelledby="faN" hidden><div><img id="faI" alt=""><p><b id="faN"></b><span id="faT"></span></p><div id="faO"></div></div></div>
 <div id="lei" role="dialog" aria-label="Coletor" hidden><div id="leE"><div id="leH"><b id="leN"></b><span id="leA"></span></div><div id="leM"><div id="leC"></div><div id="leL"></div></div></div><div id="leR"><button id="leX">Sair</button><div id="leS" role="status"></div></div><button id="leB">Bipar</button></div>
 <div id="tu" hidden>
@@ -160,7 +192,7 @@ body.fl #top,body.fl #ctl,body.fl #bd,body.fl #cv,body.fl #pop,body.ld #ctl,body
 </div>
 
 <style>
-#menu{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px;overflow:auto;touch-action:pan-y}
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl));overflow:auto;touch-action:pan-y}
 #card{width:100%;max-width:460px;background:var(--paper);border-radius:20px;padding:20px;box-shadow:0 6px 0 #1b253033;margin-top:auto}
 #lg{display:block;width:150px;margin:0 0 10px}
 #card h1{font-size:40px;line-height:1;margin:0 0 6px}
@@ -209,6 +241,7 @@ body.fl #top,body.fl #ctl,body.fl #bd,body.fl #cv,body.fl #pop,body.ld #ctl,body
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina, E aceita e abre o coletor, espaço bipa, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
   <button id="bV" class="bs" hidden>Como usar o volante</button>
+  <button id="pwa" hidden>Instalar no celular</button>
   <button id="bF" class="bs" hidden>Encerrar turno</button>
 </div></div>
 
@@ -822,7 +855,7 @@ const noTopo=()=>aim&&aim.stk&&aim.rem<.3&&abs(aim.e)<.3&&abs(aim.a)<.3;
 function faseR(){const n=nivR;fase.pz=1.5*Math.pow(.87,n);fase.it=max(12,40-4*n);fase.ev=['prop','rush','rua','col','luz'].filter(lib);bo.v=min(1.550,RQ.vel*(1+.035*n))}
 function loadR(){load(0);rk=1;sorteiaPartida();at=serie=0;nf=9;metaT=0;for(const p of order)p.c=0;for(const p of pals)p.t0=p.t;order=[];cur=null;turno=1;ph=9;estoque(0);
  fase={nc:0,q:[],um:0,n:'Ranqueada'};vidas=3;rm=1;limpo=pts=nivR=0;ivT=3;acabou=0;ultM=-1;empA=0;relo=99;levou=drQ=0;drU=null;fech=perd=entr=time=0;repo=[];orfa=[null,null];tem={};faseR();evT=fase.it;evU='';fc=-1;gps=gpsU=0;sug=null;drC=0;bipe=0;st='play';
- TR=[semVaga(),semVaga()];TR[0]=novaR(0);TR[1]=novaR(1);TR[1].z=70;reune();docks();say('3 vidas. Leve as cargas marcadas até a carreta. Hoje já começa com: '+NOVI[novas(0)[0]].split(':')[0].toLowerCase(),6);if(Math.random()<.5)evT*=.6}
+ TR=[semVaga(),semVaga()];TR[0]=novaR(0);TR[1]=novaR(1);TR[1].z=70;reune();docks();say('Leve as cargas marcadas até a carreta. Hoje tem: '+NOVI[novas(0)[0]].split(':')[0].toLowerCase(),6);if(Math.random()<.5)evT*=.6}
 function novaR(i){const R=Math.random,n=nivR,O=orfa[i],o=O?[O,O.em].filter(Boolean):[];orfa[i]=null;const trav={},topo={};
  for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
  const longe=p=>hypot(p.x-F.x,p.z-F.z)>9,mn=n<1?1:n<3?2:3,L=Object.values(topo).filter(p=>p.niv<=mn&&(p.pos-1>>1)<4+n*2&&longe(p));
@@ -1224,7 +1257,7 @@ function fim(parou,ok){const inf=!fase.nc,rec=inf&&pts>(save.rt|0),a1=dmg<=2,a2=
 function foca(i){if(rk||!turno||st!=='play'||TR[i].s==='off')return;fc=fc===i?-1:i;sug=null;if(cur&&cur!==car&&fc>=0&&cur.k!==fc)cur=null;hud.k='';return}
 function pedeRota(){if(!turno||st!=='play')return;gps=gps>0?0:6}
 /* cargas fora da tela: endereço na borda, do lado em que ela está; canto reto é pallet, redondo é bobina */
-function borda(){const m=VPc,B=$('bd');if(!m)return;B.hidden=!$('th').hidden;if(B.hidden)return;const W=innerWidth,H=innerHeight,y0=H>480?($('hint').textContent?192:152):118,y1=H*(H>W?.56:.62),x0=34,x1=W-34,
+function borda(){const m=VPc,B=$('bd');if(!m)return;B.hidden=!$('th').hidden;if(B.hidden)return;const W=innerWidth,H=innerHeight,y0=SA[0]+(H>480?($('hint').textContent?192:152):$('hint').textContent?98:60),y1=H*(H>W?.56:.5),x0=34+SA[1],x1=W-34-SA[2],
   L=ms&&noPed()?[]:ms&&car&&car.c===5?car.sp.map(s=>({q:[s.x,s.y+1.4,s.z],t:s.a,c:s.ct?'u':''})):ms&&!car?visiveis().map(p=>({q:[p.x,p.y+.8,p.z],t:p.sl?'Vaga '+(ms.dk+1):p.a,c:'u'})).filter((a,i,A)=>A.findIndex(z=>z.t===a.t)===i):car?car.c===3?[]:[{q:[TX[car.k],4,ZI+1.5],t:'Vaga '+(car.k+1),c:'b'+car.k}]:visiveis().map(p=>({q:[p.x,p.y+alt1(p)+.9,p.z],t:p.a+tam(p),c:'b'+p.k+(p.bob?' o':'')+(p.urg>0||ev?.t==='urg'&&ev.p===p?' u':'')}));
   const mt=par2o();if(mt)L.push({q:[mt.x,mt.y+1.5,mt.z],t:mt.a,c:'u'});
   if(vaiOfi())L.push({q:[OFI.x,2,OFI.z],t:'Oficina',c:'of'});
@@ -1420,7 +1453,7 @@ const sk=i=>'s'+i,grava=()=>{try{localStorage.setItem('patio-carga',JSON.stringi
 function seg(id,ops,v,fn){$(id).innerHTML=ops.map((o,i)=>`<button id="${id+i}" aria-pressed="${i===v}">${o}</button>`).join('');ops.forEach((o,i)=>$(id+i).onclick=()=>{fn(i);seg(id,ops,i,fn)})}
 function controle(i){save.ctl=i;grava();$('joy').toggleAttribute('hidden',!i);$('ped').hidden=!!i;$('vol').style.display=$('zona').style.display=i?'none':''}
 function fases(){$('fs').innerHTML=FASES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===sel}"><span>${i+1}. ${f.n} <small>${f.pal+f.bob} cargas</small></span>${stars(save[sk(i)]|0)}</button>`).join('');FASES.forEach((f,i)=>$('f'+i).onclick=()=>{sel=i;if(mode==='pause'&&i!==ph){mode='new';$('go').textContent='Receber esta ordem'}fases()})}
-function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
+function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('pwa').hidden=!(casa&&podeInst());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
  if(o&&casa){seg('sM',['Tranquilo','Turno','Ranqueada'],save.modo|0,i=>{save.modo=i;grava();inicio();menu(true)});if(tu){painel();seg('sE',EQ,eq0,i=>{eq0=save.eq=i;grava()})}}if(o&&!$('fs').hidden)fases();if(o)$('menu').scrollTop=0}
 function inicio(){$('mP').hidden=$('mT').hidden=false;$('big').hidden=true;loja=0;$('mT').textContent=save.modo===2?SO_RK?'Simulador de Empilhadeira':'Ranqueada':save.modo?'Expedição Papel':'Ordens livres';$('mP').textContent=save.modo===2?'Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica.':save.modo?FT[aberta(save.fs|0)?save.fs|0:save.nv|0].d:'Receba a ordem, busque cada carga na posição e feche a carreta.';$('go').textContent=save.modo===2?'Começar corrida':save.modo?'Começar a fase':'Receber a ordem'}
 function ordem(){st='order';mode='order';hud.k='';$('big').hidden=true;$('mT').textContent='Nova ordem';$('mP').textContent=`Nº ${nOrd}, carreta na vaga ${dk+1}. ${[FASES[ph].pal&&FASES[ph].pal+' pallets',FASES[ph].bob&&FASES[ph].bob+' bobinas'].filter(Boolean).join(' e ')}. Três estrelas com ${meta3()} pontos.`+(save['rs'+ph]?` Seu recorde: ${save['rs'+ph]}.`:'');$('os').className=order.length>4?'two':'';$('os').innerHTML=order.map(p=>`<div><img src="${FOTO[p.t]}" alt=""><span>${PROD[p.t]}<b>${p.a}</b><i class="${p.bob?'c':''}">${p.bob?'Clamp':'Garfo'}</i></span></div>`).join('');seg('sE',EQ,eq,i=>{eq=eq0=save.eq=i;grava();nextCur()});$('go').textContent='Começar';menu(true);if(ac){tone(880,0,.12);tone(1175,.13,.25)}}
@@ -1462,7 +1495,7 @@ function par2(el,a,b,fn){let id=null;const mv=e=>{if(e.pointerId!==id)return;con
 par2($('ped'),$('re'),$('fr'),v=>inp.y=v);par2($('gar'),$('gd'),$('gu'),v=>{inp.l=v;if(v)inp.lp=v});
 // o Safari do iPhone ignora user-scalable=no: dois polegares viram pinça e dois toques rápidos viram zoom
 for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
-{const sem={passive:false},menuDe=e=>e.target.closest?.('#menu,#ape,#rkG'),bot=e=>e.target.closest?.('button,a,input,label');let ut=0;
+{const sem={passive:false},menuDe=e=>e.target.closest?.('#menu,#ape,#rkG,#ios'),bot=e=>e.target.closest?.('button,a,input,label');let ut=0;
  document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!bot(e)||!menuDe(e)&&!bot(e))if(e.cancelable)e.preventDefault()},sem);
  document.addEventListener('touchmove',e=>{if((e.touches.length>1||!menuDe(e))&&e.cancelable)e.preventDefault()},sem);
  // segundo toque rápido em um botão: impede o zoom e entrega o clique mesmo assim
@@ -1474,7 +1507,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.ke
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.remove('tec')},true);
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(RK.on&&RK.seg>15)mandaJog(0,{keepalive:true});stops.forEach(f=>f());if(st==='play')pause();ac?.suspend()}});
-for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e.target.closest?.('#menu,#ape,#rkG'))e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
+for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e.target.closest?.('#menu,#ape,#rkG,#ios'))e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ===== Celular como controle: o PC mostra um QR code, o celular abre controle.html e manda os comandos ===== */
 // QR code versão 5, correção L, máscara 0: cabe até 106 letras
@@ -1518,6 +1551,16 @@ setInterval(()=>{if(!celOn)return;const n=performance.now(),s=n-celT;if(s>450)Ob
  if(j!==celU||n-celH>1000){celU=j;celH=n;celManda(o)}},100);
 $('bC').onclick=()=>{audio();if(celOn){celManda({fora:1});const c=celC;celCai(1);setTimeout(()=>c.close(),400)}else celAbre()};
 $('clF').onclick=()=>$('cel').hidden=true;
+
+/* ===== App instalável: abre em tela cheia, sem a barra do navegador ===== */
+const noApp=()=>matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true,IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,NOSITE=/^(wilrehder\.github\.io|localhost)$/.test(location.hostname);let instP=null;
+const podeInst=()=>NOSITE&&!noApp()&&toque();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e});addEventListener('appinstalled',()=>{instP=null;$('pwa').hidden=true});
+$('pwa').onclick=async()=>{if(instP){const e=instP;instP=null;e.prompt();return}$('ioL').innerHTML=(IOS?['Toque em <b>Compartilhar</b>, o quadrado com a seta para cima. No Safari com barra embaixo, ele pode estar nos <b>três pontinhos</b>.','Role e toque em <b>Adicionar à Tela de Início</b>.','Deixe ligado <b>Abrir como App da Web</b>, se aparecer, e toque em <b>Adicionar</b>.']:['Abra o menu do navegador, os <b>três pontinhos</b>.','Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']).map(t=>'<li>'+t+'</li>').join('');$('ioP').textContent='Na primeira vez, o app pode pedir o apelido e o código de novo. Use os mesmos e seu ranking continua.';$('ios').hidden=false};
+$('ioF').onclick=()=>$('ios').hidden=true;
+if(NOSITE&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// quanto a câmera e os cantos do aparelho comem de cada lado
+let SA=[0,0,0,0];const medeSA=()=>{const c=getComputedStyle($('top'));SA=[parseFloat(c.top)||0,parseFloat(c.left)||0,parseFloat(c.right)||0].map((v,i)=>max(0,v-(i?10:innerHeight<=480&&innerWidth>innerHeight?6:10)))};for(const k of['resize','orientationchange'])addEventListener(k,()=>{medeSA();setTimeout(medeSA,400)});setTimeout(medeSA,300);
 
 /* ===== Laço ===== */
 let lt=0,acc=0,manual=false,ant=null;
