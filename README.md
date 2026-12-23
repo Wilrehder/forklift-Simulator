@@ -45,6 +45,10 @@ Cada partida sorteia a ordem em que as novidades entram, então nenhuma é igual
 
 No PC, clique em **Usar o celular como controle** e aponte a câmera do celular para o QR code. Os dois precisam estar no mesmo Wi-Fi.
 
+## Ranking
+
+Cada jogador entra com um apelido e um código de 4 números, e só o melhor resultado fica. Os dados ficam no Firebase (Firestore), com as regras de `firestore.rules`. Sem internet, o jogo funciona normal e mostra os recordes do aparelho.
+
 ## Como é feito
 
 O jogo é um único arquivo, `index.html`, com motor WebGL2 próprio e som gerado no navegador. O `controle.html` é a página que abre no celular; a conexão usa [PeerJS](https://peerjs.com) (WebRTC). O progresso fica salvo no aparelho de cada jogador.
