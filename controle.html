@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Controle da empilhadeira</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2530">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b2530;--or:#ff6a13;--blue:#1c5fa8;--ok:#138a4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#dfe7ec;color:var(--ink);font:16px/1.35 Saira,system-ui,sans-serif}
+b,button,h1{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:700}
+button{border:0;color:var(--ink);font-size:19px}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:8px}
+#bar{display:flex;gap:8px;align-items:stretch;position:relative;z-index:2}
+#bar button{min-height:52px;padding:0 18px;border-radius:14px;background:#fff;box-shadow:0 3px 0 #1b253026}
+#bar button:active,.p{transform:translateY(3px);filter:brightness(.88)}
+#ac{flex:1;background:#ffd23d!important;line-height:1.1;margin-left:auto}
+#pa{margin-left:auto}
+#ac:not([hidden])+#pa{margin-left:0}
+#zona{position:absolute;left:0;top:0;bottom:0;width:50%}
+#vol{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:min(44vw,calc(100vh - 100px),300px);width:min(44vw,calc(100dvh - 100px),300px);pointer-events:none;overflow:visible}
+#rg{align-self:end;justify-self:end;display:flex;gap:14px;align-items:flex-end;position:relative}
+#gar{display:grid;gap:6px;justify-items:center;background:#fff;border-radius:22px;padding:8px}
+#gar div,#ped div{display:grid;place-items:center;pointer-events:none}
+#gar div{width:78px;height:min(76px,20vh);border-radius:16px;background:var(--blue)}#gar svg{width:38px;fill:#fff}
+#gar b{font-size:26px;line-height:1;pointer-events:none}
+#gar .on{background:var(--ok);animation:pul .7s infinite alternate}@keyframes pul{to{box-shadow:0 0 0 7px #138a4e59}}
+#ped{display:flex;gap:10px;align-items:flex-end}
+#ped div{border-radius:20px;font:700 24px "Saira Condensed",sans-serif}
+#re{width:86px;height:min(130px,34vh);background:#fff;box-shadow:0 5px 0 #1b253040}
+#fr{width:118px;height:min(186px,50vh);background:var(--or);color:#1b1206;box-shadow:0 5px 0 #b84500}
+@media(orientation:portrait){#rg{flex-direction:column;align-items:flex-end}#gar{grid-auto-flow:column;align-items:center}#gar div{width:66px;height:64px}#gu{order:3}#gar b{order:2}#fr{width:96px;height:150px}#re{width:66px;height:110px}}
+/* telas de aviso, menu e melhorias */
+#tela{position:fixed;inset:0;z-index:5;background:#dfe7ec;display:flex;overflow:auto;padding:20px max(20px,env(safe-area-inset-right)) 20px max(20px,env(safe-area-inset-left));touch-action:pan-y}
+#tela>div{margin:auto;width:100%;max-width:520px}
+h1{font-size:36px;line-height:1.05;margin:0 0 6px}#tela p{margin:0 0 16px}
+#op{display:grid;gap:8px}#op button{min-height:54px;border-radius:14px;background:#fff;padding:8px 14px}
+#op .g{min-height:62px;background:var(--or);color:#1b1206;font-size:25px;box-shadow:0 4px 0 #b84500}
+#luz{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 14px #d8281e;opacity:0}
+#luz.v{animation:lz .45s}@keyframes lz{0%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#gar .on{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="zona" aria-label="Volante: arraste para os lados"></div>
+  <svg id="vol" viewBox="-50 -50 100 100"><g id="vg"><circle r="41" fill="none" stroke="#1b2530" stroke-width="10"/><circle r="41" fill="none" stroke="#ffffff2e" stroke-width="2"/><path d="M-37 2H37M0 2V37" stroke="#1b2530" stroke-width="9"/><circle r="13" fill="#1b2530"/><path d="M-6-3h4l5-4v14l-5-4h-4z" fill="#fff"/><circle cx="-29" cy="-29" r="11" fill="#b84500"/><circle cx="-29" cy="-30.500" r="10" fill="#ff6a13"/></g></svg>
+  <div id="bar"><button id="bu">Buzina</button><button id="ro" hidden>Rota</button><button id="ac" hidden></button><button id="pa">Pausa</button></div>
+  <div id="rg">
+    <div id="gar" aria-label="Garfo: subir e baixar"><div id="gu"><svg viewBox="0 0 24 24"><path d="M12 5l9 12H3z"/></svg></div><b id="gn">1</b><div id="gd"><svg viewBox="0 0 24 24"><path d="M12 19L3 7h18z"/></svg></div></div>
+    <div id="ped" aria-label="Pedais"><div id="re">Ré</div><div id="fr">Frente</div></div>
+  </div>
+</div>
+<div id="luz"></div>
+<div id="tela"><div><h1 id="tT">Conectando ao jogo</h1><p id="tP" role="status">Um instante.</p><div id="op"></div></div></div>
+<script>
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cod=(location.hash.slice(1).match(/^[a-z0-9]{8}$/)||[])[0];
+const inp={x:0,y:0,l:0},stops=[];
+let peer=null,con=null,ok=false,fala=0,n=0,tent=0,prazo=0,fim=false,ult='',tl='';
+/* ===== Telas ===== */
+function tela(t,p,ops=[]){const k=JSON.stringify([t,p,ops.map(o=>o[0])]);if(k===tl)return;tl=k;stops.forEach(f=>f());$('tela').hidden=false;$('tT').textContent=t;$('tP').textContent=p;$('op').textContent='';
+ ops.forEach(([r,f],i)=>{const b=document.createElement('button');b.textContent=r;if(!i&&ops.length<3)b.className='g';b.onclick=f;$('op').append(b)})}
+function some(){tl='';$('tela').hidden=true}
+/* ===== Ligação com o PC ===== */
+const libs=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+const carrega=(i=0)=>window.Peer?Promise.resolve():new Promise((s,e)=>{const t=document.createElement('script');t.src=libs[i];t.onload=s;t.onerror=()=>i+1<libs.length?carrega(i+1).then(s,e):e();document.head.append(t)});
+const REDE='Deixe o celular no mesmo Wi-Fi do PC e desligue a VPN, se tiver. Rede de empresa ou de visitante pode bloquear.';
+function falha(t,p){fim=true;ok=false;solta();tela(t,p,[['Tentar de novo',()=>{fim=false;tent=0;liga()}]])}
+function solta(){clearTimeout(prazo);const p=peer;peer=con=null;ok=false;try{p?.destroy()}catch(e){}}
+async function liga(){solta();if(!cod)return tela('Leia o QR code','No PC, abra o jogo, toque em "Usar o celular como controle" e aponte a câmera para o código.');
+ tela(tent?'Reconectando':'Conectando ao jogo','Um instante.');
+ try{await carrega()}catch(e){return falha('Sem conexão','O celular não conseguiu baixar a parte de conexão. Confira a internet.')}
+ const p=peer=new Peer();const meu=()=>peer===p;
+ prazo=setTimeout(()=>meu()&&!ok&&outra(),12000);
+ p.on('error',e=>{if(!meu())return;if(e.type==='peer-unavailable'){if(tent<3)return outra();falha('Jogo não encontrado','Deixe o jogo aberto no PC. Se você recarregou a página lá, leia o QR code novo.')}else if(!ok)outra()});
+ p.on('open',()=>{if(!meu())return;const c=con=p.connect('simemp-'+cod,{serialization:'json',reliable:false});
+  c.on('open',()=>{if(con!==c)return;ok=true;tent=0;fala=performance.now();clearTimeout(prazo);acorda();manda()});
+  c.on('data',d=>con===c&&recebe(d));c.on('close',()=>con===c&&!fim&&outra())})}
+function outra(){solta();if(fim||document.hidden)return;if(++tent>4)return falha('Não consegui ligar no PC',REDE);tela('Reconectando','Tentativa '+tent+' de 4.');prazo=setTimeout(liga,1200)}
+const envia=o=>{if(ok&&con?.open)try{con.send(o)}catch(e){}};
+const manda=()=>{ult=inp.x+'|'+inp.y+'|'+inp.l;envia({n:++n,x:+inp.x.toFixed(3),y:inp.y,l:inp.l})},ev=e=>envia({e});
+let ped=0;const muda=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(ult!==inp.x+'|'+inp.y+'|'+inp.l)manda()})};
+setInterval(()=>{if(!ok)return;manda();if(performance.now()-fala>4000)outra()},100);
+function recebe(d){fala=performance.now();if(!d)return;
+ if(d.fora){fim=true;solta();return tela('Controle desligado',d.fora===2?'Outro celular assumiu o controle.':'O controle foi desligado no PC.',[['Conectar de novo',()=>{fim=false;tent=0;liga()}]])}
+ if(d.b){try{navigator.vibrate?.(d.b)}catch(e){}$('luz').className='';void $('luz').offsetWidth;$('luz').className='v';return}
+ if(!('m'in d))return;
+ $('gn').textContent=d.g;$('gu').classList.toggle('on',d.s===1);$('gd').classList.toggle('on',d.s===-1);
+ $('ac').hidden=!d.a;$('ac').textContent=d.a||'';$('ro').hidden=!d.r;
+ if(d.p)tela('Escolha uma melhoria','Vale até o fim do turno.',d.p.map((t,i)=>[t,()=>ev('p'+i)]));
+ else if(d.m)tela(d.m[0],d.m[1],[[d.m[2],()=>ev('go')]]);else some()}
+/* ===== Comandos ===== */
+let vx=null,id=null,ang=0;const zo=$('zona');
+stops.push(()=>{id=vx=null;inp.x=0;muda()});
+zo.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;vx=e.clientX;try{zo.setPointerCapture(id)}catch(x){}e.preventDefault()});
+zo.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const R=70;let d=(e.clientX-vx)/R;if(Math.abs(d)>1){vx+=(Math.abs(d)-1)*Math.sign(d)*R;d=Math.sign(d)}inp.x=Math.abs(d)<.07?0:d;muda()});
+for(const k of['pointerup','pointercancel','lostpointercapture'])zo.addEventListener(k,e=>{if(e.pointerId===id){id=vx=null;inp.x=0;manda()}});
+(function gira(){requestAnimationFrame(gira);ang+=(inp.x-ang)*.35;$('vg').setAttribute('transform',`rotate(${(ang*140).toFixed(1)})`)})();
+// dois botões vizinhos; dá para escorregar o dedo de um para o outro
+function par(el,a,b,campo){let q=null;const mv=e=>{if(e.pointerId!==q)return;const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),d=(x,y,r)=>Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2),v=d(e.clientX,e.clientY,A)<d(e.clientX,e.clientY,B)?-1:1;a.classList.toggle('p',v<0);b.classList.toggle('p',v>0);if(inp[campo]!==v){inp[campo]=v;manda()}},
+ up=()=>{q=null;a.classList.remove('p');b.classList.remove('p');if(inp[campo]){inp[campo]=0;manda()}};stops.push(up);
+ el.addEventListener('pointerdown',e=>{if(q!==null)return;q=e.pointerId;try{el.setPointerCapture(q)}catch(x){}mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===q)up()})}
+par($('ped'),$('re'),$('fr'),'y');par($('gar'),$('gd'),$('gu'),'l');
+for(const[b,e]of[['bu','horn'],['ro','rota'],['ac','ok'],['pa','pausa']])$(b).addEventListener('pointerdown',x=>{x.preventDefault();ev(e)});
+/* ===== Tela acesa, sem zoom, volta do segundo plano ===== */
+let wl=null;async function acorda(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+addEventListener('pointerup',acorda);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stops.forEach(f=>f());ev('sai')}else{acorda();fala=performance.now();if(!ok&&!fim){tent=0;liga()}}});
+addEventListener('pagehide',()=>ev('sai'));addEventListener('hashchange',()=>location.reload());
+const sem={passive:false};for(const k of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(k,e=>e.preventDefault(),sem);
+for(const k of['touchstart','touchmove'])document.addEventListener(k,e=>{if(!e.target.closest?.('#tela')&&e.cancelable)e.preventDefault()},sem);
+liga();
+</script>
+</body>
+</html>

@@ -177,13 +177,25 @@ body.tec #ctl{justify-content:flex-end}body.tec #vol,body.tec #joy,body.tec #ped
   <div id="eqs" hidden><span>Sair com</span><div class="sg" id="sE"></div></div>
   <div id="cfg" hidden><span>Controle</span><div class="sg" id="sC"></div><span>Câmera</span><div class="sg" id="sK"></div><span>Câmera na ré</span><div class="sg" id="sR"></div></div>
   <div id="fs"></div>
+  <button id="bC" class="bs" style="margin:0 0 14px" hidden>Usar o celular como controle</button>
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina. No Turno: 1 e 2 filtram a carreta, E aceita o urgente, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
   <button id="bV" class="bs" hidden>Como usar o volante</button>
   <button id="bF" class="bs" hidden>Encerrar turno</button>
 </div></div>
 
+<style>
+#cel{position:fixed;inset:0;z-index:5;background:#0f171ed9;display:flex;overflow:auto;padding:16px}
+#cel>div{margin:auto;width:100%;max-width:400px;background:var(--paper);border-radius:20px;padding:20px;text-align:center}
+#cel h2{font-size:32px;line-height:1.05;margin:0 0 6px}#cel p{margin:0 0 12px}
+#qr{width:260px;height:260px;margin:0 auto 12px;display:grid;place-items:center}#qr svg{width:100%;height:100%}
+#cel button{margin-top:0}
+body.cel #ctl{display:none}
+</style>
+<div id="cel" role="dialog" aria-labelledby="clT" hidden><div><h2 id="clT"></h2><p id="clP" role="status"></p><div id="qr"></div><button id="clF" class="bs">Fechar</button></div></div>
+
 <script>
+const rem={x:0,y:0,l:0}; // comandos vindos do celular
 const $=i=>document.getElementById(i), {sin,cos,abs,min,max,PI,hypot,tan,sqrt,sign,round}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 const wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a};
@@ -592,7 +604,7 @@ function novaR(i){const R=Math.random,n=nivR,O=orfa[i],o=O?[O,O.em].filter(Boole
  const mis=o.some(p=>p.bob)&&o.some(p=>!p.bob),D=(40+o.length*44+(o.some(p=>p.tp)?35:0)+(o.some(p=>p.pos>10)?10:0))*fase.pz;
  return{z:34,v:0,s:'in',o,D,d:D,tipo:0,mis,pg:1,ch,vg:[k0,k0+o.length]}}
 /* perder vida: carga no chão, batida forte ou carreta que foi embora. Depois há um respiro */
-function perdeVida(t){if(acabou||ivT>0)return;vidas--;rm=1;limpo=0;ivT=3;shake=.3;sfx('crash');pop(-1,t);$('pop').lastChild.firstChild.textContent='−1 vida';if(vidas<=0){acabou=1.300;return}say(vidas===1?'Última vida! Cuidado':'Restam '+vidas+' vidas',2.600)}
+function perdeVida(t){if(acabou||ivT>0)return;treme(250);vidas--;rm=1;limpo=0;ivT=3;shake=.3;sfx('crash');pop(-1,t);$('pop').lastChild.firstChild.textContent='−1 vida';if(vidas<=0){acabou=1.300;return}say(vidas===1?'Última vida! Cuidado':'Restam '+vidas+' vidas',2.600)}
 function batR(v,t){if(car&&car.t===9&&!car.qb){car.qb=1;say('A carga frágil estragou',2.500)}if(v>(F.v<0?RQ.forte*1.5:RQ.forte))return perdeVida(t||'Batida forte');if(ivT>0)return;limpo=0;const a=rm;rm=max(1,rm>>1);pop(0,a>1?'Batida · multiplicador x'+rm:'Batida')}
 function entregaR(p){const g=[p,p.em].filter(Boolean),dup=g.length>1,u=p.urg||p.em?.urg||0,rap=10*round(5*clamp(1.6-tIt/34,0,1)),fd=g.some(q=>q.pos>10)?30:0,rs=reT>8&&reC>reT*.5?20:0;vgE=null;tIt=0;entr+=g.length;sfx('ok');
  p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];drC=drQ=gps=0;gpsU=0;sug=null;
@@ -681,7 +693,7 @@ function say(t,s=2.2){msg=t;msgT=s}
 const mult=()=>min(bo.x,1+seq*.5);
 function pop(n,t){const z=n===0;const e=$('pop'),d=document.createElement('div');d.className=n<0?'neg':'';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=z?'':(n<0?'−':'+')+abs(n);d.lastChild.textContent=t;while(e.children.length>1)e.firstChild.remove();e.append(d);setTimeout(()=>d.remove(),1700)}
 function ponto(n,t,k){if(rk&&k==='m')n=min(30,max(10,round(n/50)*10))/bo.d;if(k==='m'){n=round(n*bo.d/10)*10;if(turno&&car)drC+=n}pts=max(0,pts+n);cont[k]+=n;pop(n,t)}
-function hit(v,t){if(hitT>0||v<.45)return;hitT=.8;shake=min(.32,v*.1);sfx('bump',v);drP=drT=0;fina=0;if(v>.8&&rk){dmg++;batR(v,t);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}else if(v>.8){dmg++;let q=seq>1;if(q&&bo.b>0){bo.b--;q=false;say('Blindagem segurou a sequência',2)}else seq=0;ponto(-round(2+v*3.500)*10,q?'Batida, sequência perdida':t||'Batida','b');if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}}
+function hit(v,t){if(hitT>0||v<.45)return;if(v>.8)treme(60);hitT=.8;shake=min(.32,v*.1);sfx('bump',v);drP=drT=0;fina=0;if(v>.8&&rk){dmg++;batR(v,t);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}else if(v>.8){dmg++;let q=seq>1;if(q&&bo.b>0){bo.b--;q=false;say('Blindagem segurou a sequência',2)}else seq=0;ponto(-round(2+v*3.500)*10,q?'Batida, sequência perdida':t||'Batida','b');if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}}
 
 /* ===== Ajuda do modo arcade =====
    Escolhe o alvo à frente, puxa a máquina para a linha certa, freia na chegada e cuida da altura do garfo. */
@@ -713,7 +725,7 @@ function step(dt){
  perto();
  hitT-=dt;msgT-=dt;shake=damp(shake,0,7,dt);
  const kx=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0),ky=(key.w||key.arrowup?1:0)-(key.s||key.arrowdown?1:0),kl=(key.r?1:0)-(key.f?1:0);
- let jx=clamp(inp.x+kx,-1,1),jy=clamp(inp.y+ky,-1,1);const jl=clamp((inp.l||inp.lp||0)+kl,-1,1),on=st==='play';
+ let jx=clamp(inp.x+rem.x+kx,-1,1),jy=clamp(inp.y+rem.y+ky,-1,1);const jl=clamp((inp.l||rem.l||inp.lp||0)+kl,-1,1),on=st==='play';
  inp.lp=0;op.jy=jy;
  // ré longa
  {const pode=on&&save.re!==0&&cam!==2&&troca<=0;if(!pode||jy>.1){reD=reP=0;reA=0}else if(abs(F.v)<.4){if((reP+=dt)>RE.para){reD=0;reA=0}}else{reP=0;if(F.v<-.8&&jy<-.1)reD-=F.v*dt}
@@ -1083,7 +1095,7 @@ const sk=i=>'s'+i,grava=()=>{try{localStorage.setItem('patio-carga',JSON.stringi
 function seg(id,ops,v,fn){$(id).innerHTML=ops.map((o,i)=>`<button id="${id+i}" aria-pressed="${i===v}">${o}</button>`).join('');ops.forEach((o,i)=>$(id+i).onclick=()=>{fn(i);seg(id,ops,i,fn)})}
 function controle(i){save.ctl=i;grava();$('joy').toggleAttribute('hidden',!i);$('ped').hidden=!!i;$('vol').style.display=$('zona').style.display=i?'none':''}
 function fases(){$('fs').innerHTML=FASES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===sel}"><span>${i+1}. ${f.n} <small>${f.pal+f.bob} cargas</small></span>${stars(save[sk(i)]|0)}</button>`).join('');FASES.forEach((f,i)=>$('f'+i).onclick=()=>{sel=i;if(mode==='pause'&&i!==ph){mode='new';$('go').textContent='Receber esta ordem'}fases()})}
-function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('bF').hidden=!(fm||mode==='pause'&&turno);
+function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
  if(o&&casa){seg('sM',['Tranquilo','Turno','Ranqueada'],save.modo|0,i=>{save.modo=i;grava();inicio();menu(true)});if(tu){painel();seg('sE',EQ,eq0,i=>{eq0=save.eq=i;grava()})}}if(o&&!$('fs').hidden)fases();if(o)$('menu').scrollTop=0}
 function inicio(){$('mP').hidden=$('mT').hidden=false;$('big').hidden=true;loja=0;$('mT').textContent=save.modo===2?'Ranqueada':save.modo?'Expedição Papel':'Ordens livres';$('mP').textContent=save.modo===2?'Três vidas e sem relógio. Quanto mais pontos, mais difícil fica. Até onde você vai?':save.modo?FT[aberta(save.fs|0)?save.fs|0:save.nv|0].d:'Receba a ordem, busque cada carga na posição e feche a carreta.';$('go').textContent=save.modo===2?'Começar corrida':save.modo?'Começar a fase':'Receber a ordem'}
 function ordem(){st='order';mode='order';hud.k='';$('big').hidden=true;$('mT').textContent='Nova ordem';$('mP').textContent=`Nº ${nOrd}, carreta na vaga ${dk+1}. ${[FASES[ph].pal&&FASES[ph].pal+' pallets',FASES[ph].bob&&FASES[ph].bob+' bobinas'].filter(Boolean).join(' e ')}. Três estrelas com ${meta3()} pontos.`+(save['rs'+ph]?` Seu recorde: ${save['rs'+ph]}.`:'');$('os').className=order.length>4?'two':'';$('os').innerHTML=order.map(p=>`<div><img src="${FOTO[p.t]}" alt=""><span>${PROD[p.t]}<b>${p.a}</b><i class="${p.bob?'c':''}">${p.bob?'Clamp':'Garfo'}</i></span></div>`).join('');seg('sE',EQ,eq,i=>{eq=eq0=save.eq=i;grava();nextCur()});$('go').textContent='Começar';menu(true);if(ac){tone(880,0,.12);tone(1175,.13,.25)}}
@@ -1118,7 +1130,7 @@ let volA=0,volX=null,volId=null,volT=0;const zo=$('zona'),solta=()=>{volId=volX=
 zo.addEventListener('pointerdown',e=>{if(volId!==null)return;volId=e.pointerId;volX=e.clientX;volT=performance.now();try{zo.setPointerCapture(volId)}catch(x){}audio();e.preventDefault()});
 zo.addEventListener('pointermove',e=>{if(e.pointerId!==volId)return;let d=(e.clientX-volX)/62;if(abs(d)>1){volX+=(abs(d)-1)*sign(d)*62;d=sign(d)}inp.x=abs(d)<.07?0:d});
 for(const k of['pointerup','pointercancel','lostpointercapture'])zo.addEventListener(k,e=>{if(e.pointerId!==volId)return;if(k==='pointerup'&&performance.now()-volT<220&&!inp.x)buzina();solta()});
-setInterval(()=>{const k=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0);volA=lerp(volA,clamp(inp.x+k,-1,1),.35)},16);
+setInterval(()=>{const k=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0);volA=lerp(volA,clamp(inp.x+rem.x+k,-1,1),.35)},16);
 // dois botões lado a lado; dá para escorregar o dedo de um para o outro
 function par2(el,a,b,fn){let id=null;const mv=e=>{if(e.pointerId!==id)return;const v=e.clientX<(a.getBoundingClientRect().right+b.getBoundingClientRect().left)/2?-1:1;a.classList.toggle('p',v<0);b.classList.toggle('p',v>0);fn(v)},up=()=>{id=null;a.classList.remove('p');b.classList.remove('p');fn(0)};stops.push(up);
  el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}audio();mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===id)up()})}
@@ -1138,6 +1150,49 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.clas
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stops.forEach(f=>f());if(st==='play')pause();ac?.suspend()}});
 for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e.target.closest?.('#menu'))e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ===== Celular como controle: o PC mostra um QR code, o celular abre controle.html e manda os comandos ===== */
+// QR code versão 5, correção L, máscara 0: cabe até 106 letras
+function qr(txt){const N=37,m=Array.from({length:N},()=>Array(N).fill(null)),by=[...new TextEncoder().encode(txt)];if(by.length>106)throw 0;
+ let b='0100'+by.length.toString(2).padStart(8,'0')+by.map(v=>v.toString(2).padStart(8,'0')).join('')+'0000';b=b.padEnd(Math.ceil(b.length/8)*8,'0').slice(0,864);
+ const d=b.match(/.{8}/g).map(x=>parseInt(x,2));for(let i=0;d.length<108;i++)d.push(i%2?17:236);
+ const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=z<<1^(z>>7)*285;if(y>>i&1)z^=x}return z&255};
+ let g=[1],a=1;for(let i=0;i<26;i++){const n=Array(g.length+1).fill(0);g.forEach((c,j)=>{n[j]^=c;n[j+1]^=mul(c,a)});g=n;a=mul(a,2)}
+ const e=Array(26).fill(0);for(const v of d){const f=v^e.shift();e.push(0);for(let j=0;j<26;j++)e[j]^=mul(g[j+1],f)}
+ const olho=(r,c)=>{for(let i=-1;i<8;i++)for(let j=-1;j<8;j++)if(m[r+i]&&c+j>=0&&c+j<N){const k=max(abs(i-3),abs(j-3));m[r+i][c+j]=k<4&&k!==2?1:0}};olho(0,0);olho(0,N-7);olho(N-7,0);
+ for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)m[30+i][30+j]=max(abs(i),abs(j))!==1?1:0;
+ for(let i=8;i<N-8;i++)m[6][i]=m[i][6]=i%2?0:1;
+ const F='111011111000100';for(let i=0;i<15;i++){const v=+F[i];if(i<6)m[8][i]=v;else if(i<8)m[8][i+1]=v;else if(i===8)m[7][8]=v;else m[14-i][8]=v;if(i<7)m[N-1-i][8]=v;else m[8][N-15+i]=v}m[N-8][8]=1;
+ const t=[...d,...e].map(v=>v.toString(2).padStart(8,'0')).join('')+'0000000';let k=0;
+ for(let c=N-1,up=1;c>0;c-=2,up^=1){if(c===6)c--;for(let i=0;i<N;i++){const r=up?N-1-i:i;for(const x of[c,c-1])if(m[r][x]===null)m[r][x]=+t[k++]^((r+x)%2?0:1)}}
+ let p='';m.forEach((l,y)=>l.forEach((v,x)=>{if(v)p+=`M${x+4} ${y+4}h1v1h-1z`}));return`<svg viewBox="0 0 45 45" shape-rendering="crispEdges" role="img" aria-label="QR code do controle"><path fill="#fff" d="M0 0h45v45H0z"/><path d="${p}"/></svg>`}
+const SITE='https://wilrehder.github.io/forklift-Simulator/',LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+let celP=null,celC=null,celCod='',celOn=false,celT=0,celN=0,celU='',celH=0;
+const carregaP=(i=0)=>window.Peer?Promise.resolve():new Promise((s,e)=>{const t=document.createElement('script');t.src=LIBS[i];t.onload=s;t.onerror=()=>i+1<LIBS.length?carregaP(i+1).then(s,e):e();document.head.append(t)});
+const celManda=o=>{if(celOn&&celC?.open)try{celC.send(o)}catch(e){}},treme=v=>celManda({b:v});
+function celTela(t,p,q=''){$('clT').textContent=t;$('clP').textContent=p;$('qr').innerHTML=q;$('qr').hidden=!q}
+const celQR=()=>celTela('Aponte a câmera do celular','Abra o link que aparecer. Os dois precisam estar no mesmo Wi-Fi.',qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+celCod));
+function celErro(){try{celP?.destroy()}catch(e){}celP=null;const s=location.hostname==='wilrehder.github.io';celTela(s?'Sem conexão':'Abra pelo site',s?'Não consegui preparar o controle. A internet caiu ou a rede bloqueia esse tipo de conexão.':'O controle pelo celular funciona no link do site: wilrehder.github.io/forklift-Simulator')}
+async function celAbre(){$('cel').hidden=false;if(celP&&celCod&&!celP.destroyed){if(celP.disconnected)try{celP.reconnect()}catch(e){}return celQR()}
+ celTela('Preparando','Um instante.');try{await carregaP()}catch(e){return celErro()}if(celP)return;
+ const cod=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join(''),p=celP=new Peer('simemp-'+cod);
+ const tm=setTimeout(()=>celP===p&&!p.open&&celErro(),12000);
+ p.on('open',()=>{clearTimeout(tm);if(celP!==p)return;celCod=cod;if(!celOn&&!$('cel').hidden)celQR()});
+ // o servidor só apresenta os dois; se ele cair, a ligação já feita continua
+ p.on('disconnected',()=>setTimeout(()=>{if(celP===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},2000));
+ p.on('error',e=>{if(celP!==p)return;if(!celOn&&!p.open){clearTimeout(tm);celErro()}else if(p.destroyed)celP=null});
+ p.on('connection',c=>{c.on('open',()=>{const v=celC;if(v&&v!==c){celManda({fora:2});setTimeout(()=>v.close(),400)}celC=c;celOn=true;celN=0;celU='';celT=performance.now();Object.assign(rem,{x:0,y:0,l:0});document.body.classList.add('cel');$('cel').hidden=true;celBotao();sfx('ok');pop(0,'Celular conectado')});
+  c.on('data',d=>{if(celC===c&&d)celLe(d)});c.on('close',()=>{if(celC===c)celCai()})})}
+function celBotao(){$('bC').textContent=celOn?'Desligar o celular':'Usar o celular como controle'}
+function celCai(quieto){if(!celOn)return;celOn=false;celC=null;Object.assign(rem,{x:0,y:0,l:0});document.body.classList.remove('cel');celBotao();if(!quieto&&(st==='play'||st==='leave')){pause();$('mP').textContent='O celular desconectou e o jogo pausou. Volte para a página do controle no celular, ou continue no teclado.'}}
+function celLe(d){celT=performance.now();
+ if(d.e){const n=+d.e[1];if(d.e==='horn')buzina();else if(d.e==='go'){if(!$('menu').hidden&&!$('go').hidden&&$('cel').hidden)$('go').click()}else if(d.e==='sai'){Object.assign(rem,{x:0,y:0,l:0});pause()}else if(/^p\d$/.test(d.e)){if(st==='perk')$('pk').children[n]?.click()}else if(st==='play'){if(d.e==='pausa')pause();else if(d.e==='rota'&&turno)pedeRota();else if(d.e==='ok'&&turno)rk?aceitaP():aceita()}return}
+ if(!(d.n>celN))return;celN=d.n;const f=v=>clamp(+v||0,-1,1);rem.x=f(d.x);rem.y=f(d.y);rem.l=f(d.l);if(rem.l)inp.lp=rem.l}
+setInterval(()=>{if(!celOn)return;const n=performance.now(),s=n-celT;if(s>450)Object.assign(rem,{x:0,y:0,l:0});if(s>4000){const c=celC;celCai();try{c.close()}catch(e){}return}
+ const o={g:$('gn').textContent,s:$('gu').classList.contains('on')?1:$('gd').classList.contains('on')?-1:0,r:turno?1:0,a:$('cv').hidden?'':$('cv').querySelector('b')?.textContent||'Aceitar',m:$('menu').hidden?0:[$('mT').textContent,$('mP').textContent,$('go').textContent],p:st==='perk'?[...$('pk').children].map(b=>b.querySelector('b')?.textContent||b.textContent):0},j=JSON.stringify(o);
+ if(j!==celU||n-celH>1000){celU=j;celH=n;celManda(o)}},100);
+$('bC').onclick=()=>{audio();if(celOn){celManda({fora:1});const c=celC;celCai(1);setTimeout(()=>c.close(),400)}else celAbre()};
+$('clF').onclick=()=>$('cel').hidden=true;
 
 /* ===== Laço ===== */
 let lt=0,acc=0,manual=false;
