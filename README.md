@@ -24,7 +24,7 @@ No celular, o volante e os pedais aparecem na tela.
 
 ### Missões
 
-A cada 3 carretas, mais ou menos, o Jean, líder da expedição, oferece duas missões e você escolhe uma:
+A cada 2 a 4 carretas, o Jean, líder da expedição, oferece duas missões e você escolhe uma:
 
 - **Pedágio**: bater a meta de cargas da produção em 75 segundos, cada cor no seu lugar (guardar, embarcar ou refugo)
 - **Picking**: separar as cargas de um pedido na área de separação
@@ -37,7 +37,9 @@ A cada 3 carretas, mais ou menos, o Jean, líder da expedição, oferece duas mi
 - **Carreta relâmpago**: uma carga só, pouco tempo, vale o dobro
 - **Hora do rush**: tudo vale o triplo por 40 segundos
 - **Corrida com o colega**: quem fechar a carreta primeiro ganha
-- **Turno da noite**: a partir do nível 4
+- **Turno da noite**: dirija no farol
+
+Cada partida sorteia a ordem em que as novidades entram, então nenhuma é igual à outra.
 
 ### Celular como controle
 
