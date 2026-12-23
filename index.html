@@ -518,7 +518,7 @@ const palM=[0,1,2,3].map(i=>b=>{for(const x of[-.5,0,.5]){b.box(x,.012,0,.12,.02
   b=>{b.rolo(0,.004,0,.4,.7,'branca',.9,32);b.tubo(0,.69,0,.401,.02,0xe6e6e2,1,32);for(const y of[.08,.56])b.tubo(0,y,0,.408,.07,0x1fa873,0,32)}
  ]).map(f=>new Mesh(f));
 /* altura de cada carga: meio pallet é baixo, pallet alto tapa a visão */
-const HT={6:.56,7:1.350,8:2.050,10:.71},HXZ={6:.47,7:.68,10:.42},alt1=p=>HT[p.t]||PH;
+const HT={6:.56,7:1.350,8:2.050,10:.71},HXZ={6:.47,7:.68,10:.42},KB=p=>p&&p.t===7?1.294:p&&p.t===10?.74:1,LZ=p=>p.bob?.55+.55*KB(p):1.1,alt1=p=>HT[p.t]||PH;
 const chevM=new Mesh(b=>{const c=hex(0xff6a13);b.poly([[0,0,.34],[.36,0,-.06],[.36,0,-.3],[0,0,.1]],[0,-1,0],c,2);b.poly([[0,0,.34],[-.36,0,-.06],[-.36,0,-.3],[0,0,.1]],[0,-1,0],c,2)});
 const tabM=new Mesh(b=>{b.box(0,.02,0,.9,.03,.13,0xc99a62)});
 const coneM=new Mesh(b=>{b.box(0,.02,0,.4,.04,.4,0xff5a14,{b:.01});b.cyl(0,.3,0,.14,.54,1,0xff5a14,{n:14,r2:.03});b.cyl(0,.32,0,.108,.12,1,0xf8f8f4,{n:14,r2:.085})});
@@ -540,7 +540,7 @@ let save={};try{save=JSON.parse(localStorage.getItem('patio-carga')||'{}')}catch
 delete save.rk;if(save.modo===undefined)save.modo=1;if(save.vf!==2){save.gr=(save.gr|0)+(save.lib?.[1]?1500:0)+(save.lib?.[2]?4000:0);for(const k of['lib','est','fe','fs','nv','fl'])delete save[k];if((save.rt|0)<=1)delete save.rt;save.vf=2}
 let aim=null,latch=0;
 let pts=0,seq=0,dr=0,drT=0,drP=0,fina=0,finaT=0,tIt=0,jT=0,cont={e:0,m:0,b:0},rpm=0,acelr=0,canta=0,tb=0,peT=0,bomba=0,bombaT=0,posD=0,mira=null;   // pontos, drift e motor
-let eq=0,troca=0,trocaP=0,ofiT=0,abre=1,eq0=save.eq?1:0;   // equipamento montado: 0 garfo, 1 clamp
+let kBr=1,eq=0,troca=0,trocaP=0,ofiT=0,abre=1,eq0=save.eq?1:0;   // equipamento montado: 0 garfo, 1 clamp
 const serve=p=>!!p.bob===!!eq,H3=()=>BH;
 let lDir=0,lT=0,lF0=0,lTo=null,lFloor=0,inst=0,quedas=[];   // garfo e carga instável
 let reU=0,reD=0,reP=0,reA=0,reK=0,reC=0,reT=0,ph=0,F,pals=[],cones=[],car=null,st='menu',time=0,dmg=0,trZ=0,trV=0,dk=0,cur=null,order=[],near=[],stN=[],dyn=[],par=60,nOrd=0,hitT=0,shake=0,msg='',msgT=0,cam=0,orb=0,orbV=0,wob=0,wobV=0,sway=0,done=0,delivered=0,seen=0;
@@ -563,7 +563,7 @@ const naCarreta=(x,z,k=dk)=>abs(x-TX[k])<1.350&&z>BZ+.5&&z<BZ+BedL-.5,sobre=()=>
 /* ===== Ranqueada: 3 vidas, sem relógio, dificuldade pelos pontos =====
    NVR: pontos para cada nível (depois do último, +15 mil cada). VAL: pontos de cada carga antes do multiplicador */
 const NVR=[0,1500,4000,8000,14000,22000,32000],VAL={6:70,7:150,8:150,9:200,10:70},RQ={qt:[.3,.8],vida:5,forte:3,vel:1.200};
-const NOVI=['Pallets e bobinas','Cargas gigantes: pesadas, demoram a andar e a frear','Pilhas mais altas e piso molhado','Carga frágil: sem drift e sem batida','Ruas bloqueadas: entre por trás','Remanejo: tire a de cima para pegar a de baixo','Apagão, e daqui para a frente só acelera'];
+const NOVI=['Pallets e bobinas','Cargas gigantes: pesadas e sempre embaixo. Tire a de cima antes','Pilhas mais altas e piso molhado','Carga frágil: sem drift e sem batida','Ruas bloqueadas: entre por trás','Remanejo: tire a de cima para pegar a de baixo','Apagão, e daqui para a frente só acelera'];
 let rk=0,vidas=3,rm=1,nivR=0,limpo=0,ivT=0,acabou=0,ultM=-1,empA=0,travaL=0,at=0,serie=0;
 const minNv=n=>n<NVR.length?NVR[n]:NVR.at(-1)+15000*(n-NVR.length+1),qualNv=p=>{let n=0;while(p>=minNv(n+1))n++;return n};
 const PQ=p=>p.t===6||p.t===10,GR3=p=>p.t===7||p.t===8,tam=p=>!rk?'':PQ(p)?' P':GR3(p)?' G':'';
@@ -582,8 +582,10 @@ function novaR(i){const R=Math.random,n=nivR,O=orfa[i],o=O?[O,O.em].filter(Boole
  if(serie>1&&o.length+2<=max(2,qt)&&R()<.42){const ok=p=>p.bob===m&&p.niv<3,a=tira(p=>ok(p)&&L.some(b=>b!==p&&!b.c&&ok(b)&&b.rua===p.rua&&abs(b.pos-p.pos)<=6));if(a){const b=tira(b=>ok(b)&&b.rua===a.rua&&abs(b.pos-a.pos)<=6);a.t=m?10:6;if(b)b.t=a.t}}
  // remanejo: a pedida é a de baixo
  if(n>=5&&o.length<qt&&R()<.3){const c=L.filter(p=>!p.c&&p.niv>1&&p.bob===querB()),tp=c[R()*c.length|0],b=tp&&pals.find(p=>p.rua===tp.rua&&p.pos===tp.pos&&p.niv===tp.niv-1&&!p.c);if(b){tp.c=3;tp.k=i;tp.esp=b;b.tp=tp;b.c=1;o.push(b)}}
- for(let g=0;o.length<qt&&g++<20;){const b=querB(),p=tira(p=>p.bob===b)||tira(()=>1);if(!p)break;const x=R();
-  if(n>=1&&x<.32&&p.niv<3)p.t=p.bob?7:8;else if(n>=3&&!p.bob&&x<.55)p.t=9}
+ // gigante é base de pilha: escolhe uma do chão, com no máximo uma carga em cima (que passa a ser a de tirar)
+ const gigante=b=>{const c=L.filter(p=>!p.c&&p.bob===b&&p.niv<3),t=c[R()*c.length|0],q=t&&(t.niv===1?t:pals.find(q=>q.rua===t.rua&&q.pos===t.pos&&q.niv===1&&!q.c));if(!q)return 0;q.t=q.bob?7:8;q.c=1;o.push(q);if(t!==q){t.c=3;t.k=i;t.esp=q;q.tp=t;t.y=q.y+alt1(q)}return 1};
+ for(let g=0;o.length<qt&&g++<20;){const b=querB(),x=R(),gg=n>=1&&x<.34&&gigante(b);if(gg)continue;const p=tira(p=>p.bob===b)||tira(()=>1);if(!p)break;
+  if(n>=3&&!p.bob&&x<.55)p.t=9}
  for(const p of o){p.c=1;p.k=i;p.on=0;p.urg=0}
  // a carreta já chega quase cheia: só faltam as vagas desta ordem
  const lado=R()<.5?0:4,k0=lado+(R()*(5-min(4,o.length))|0),ch=[];for(let j=0;j<8;j++)if((j<k0||j>=k0+o.length)&&R()<.93)ch.push({j,t:m?4+(R()*2|0):R()*4|0});
@@ -688,23 +690,23 @@ function findAim(){
  const tryT=(x,z,th,lx,lz,y,E,mr,ma,me,o)=>{const dx=x-F.x,dz=z-F.z,e=dx*cos(th)-dz*sin(th)-lx,rem=dx*sin(th)+dz*cos(th)-lz,a=wrap(th-F.h);
   if(rem<-.3||rem>mr||abs(e)>me||abs(a)>ma)return;const c=rem+abs(e)*1.5+abs(a);if(!best||c<best.c)best={c,e,rem,a,y,E,...o}};
  if(car){const m=par2o();if(m)tryT(m.x,m.z,m.th,car.lx,car.lz,m.y+alt1(m)+.23,1.25,3.200,.7,1,{stk:m});if(car.c===1&&ab(dk))for(const s of vagas())tryT(s[0],s[1],-s[2]*PI/2,car.lx,car.lz,.4,1.25,3.400,.6,.9,{slot:s})}
- else for(const p of pend())if(serve(p))tryT(p.x,p.z,p.th,0,1.1,p.y+.055,1.25,3.600,p===cur||turno&&!cur?(posD>0?1.35:1.1):.6,p===cur||turno&&!cur?(posD>0?1.75:1.35):.8,{p});
+ else for(const p of pend())if(serve(p))tryT(p.x,p.z,p.th,0,LZ(p),p.y+.055,1.25,3.600,p===cur||turno&&!cur?(posD>0?1.35:1.1):.6,p===cur||turno&&!cur?(posD>0?1.75:1.35):.8,{p});
  return best}
 /* níveis em que o garfo para sozinho quando o botão é solto */
-const niveis=()=>{if(car)return[...H3().map(y=>y+.4),...(aim&&aim.stk?[aim.y]:[])].sort((a,b)=>a-b);const p=near.find(forkIn);return[...H3().map(y=>y+.055),...(p?[p.y+.4]:[])].sort((a,b)=>a-b)};
+const niveis=()=>{if(car)return[...H3().map(y=>y+.4),...(aim&&aim.stk?[aim.y]:[])].sort((a,b)=>a-b);const p=near.find(forkIn),ya=rk&&aim&&aim.p?aim.p.y+.055:null;return[...H3().map(y=>y+.055).filter(y=>ya===null||abs(y-ya)>.95||y<.1),...(ya===null?[]:[ya]),...(p?[p.y+.4]:[])].sort((a,b)=>a-b)};
 const naVaga=()=>car&&aim&&aim.slot&&aim.rem<.35&&abs(aim.e)<.35&&abs(aim.a)<.25;
 /* para onde o garfo deveria ir agora: 1 sobe, -1 baixa, 0 está bom (acende o botão) */
 function pedeGarfo(){
  if(car&&aim&&aim.stk){if(noTopo())return -1;return aim.y-F.fh>.06?1:0}if(car&&car.c===3)return naRack(car.x,car.z)?0:-1;
  if(car)return naVaga()||(car.y>.6&&!naRack(car.x,car.z))?-1:0;
- const p=near.find(forkIn);if(p)return p.c&&!p.on&&loc(F,p.x,p.z)[1]<1.2?1:0;
+ const p=near.find(forkIn);if(p)return p.c&&!p.on&&loc(F,p.x,p.z)[1]<LZ(p)+.1?1:0;
  const q=aim?aim.p:cur&&serve(cur)&&ruaDe(F.x,F.z)===cur.rua&&abs(F.z-cur.z)<5?cur:null;if(!q)return 0;const d=q.y+.055-F.fh;return abs(d)>.09?sign(d):0}
 /* carga cai, quebra e o estoque repõe outra no mesmo endereço */
 function derruba(lat){const em=car.em,p=em||car,s=-sign(lat||1)*(abs(lat)>.6?1.8:.5),vx=sin(F.h)*F.v*1.1+cos(F.h)*s,vz=cos(F.h)*F.v*1.1-sin(F.h)*s;if(em){car.em=null;em.sb=null}else car=null;inst=0;lTo=null;dmg++;
  seq=0;drP=drT=0;if(!rk)ponto(-250,'Carga perdida','b');
  quedas.push({m:palM[p.t],x:p.x,y:p.y,z:p.z,h:Math.atan2(vx,vz),vx,vy:.6,vz,a:0,va:1.6,l:4.500,k:1});
  for(let i=0;i<9;i++)quedas.push({m:tabM,x:p.x+rnd()-.5,y:p.y+.2+rnd(),z:p.z+rnd()-.5,h:rnd()*6,vx:vx*(.5+rnd())+(rnd()-.5)*3,vy:1+rnd()*2.500,vz:vz*(.5+rnd())+(rnd()-.5)*3,a:0,va:4+rnd()*6,l:3.500+rnd(),k:0});
- Object.assign(p,end(p.rua,p.pos,p.niv),{h:0,on:0});cur=turno?car:p.c?p:cur;F.v*=.4;shake=.25;sfx('crash');say('Busque outra em '+p.a,3);if(rk)perdeVida('Carga no chão')}
+ Object.assign(p,end(p.rua,p.pos,p.niv),{h:0,on:0});if(p.c===3&&p.esp)p.y=p.esp.y+alt1(p.esp);cur=turno?car:p.c?p:cur;F.v*=.4;shake=.25;sfx('crash');say('Busque outra em '+p.a,3);if(rk)perdeVida('Carga no chão')}
 
 /* ===== Simulação ===== */
 function step(dt){
@@ -722,7 +724,7 @@ function step(dt){
  {const d=hypot(F.x-OFI.x,F.z-OFI.z),dentro=on&&d<1.150;if(!dentro)trocaP=0;
   if(troca>0){jx=jy=0;F.v=damp(F.v,0,14,dt);const a=troca;troca-=dt*bo.o;if(a>.9&&troca<=.9){eq=1-eq;eq0=save.eq=eq;grava();F.fh=.055;abre=1;hud.k='';nextCur()}if((a*5|0)!==(troca*5|0))sfx('chave');if(troca<=0){trocaP=1;latch=1;sfx('ok');pop(0,EQ[eq]+' instalado')}}
   else if(dentro&&(!trocaP||turno&&destino()===OFI)&&abs(F.v)<.5){if(car){if(msgT<=0)say('Entregue a carga antes de trocar',1.5)}else if((ofiT+=dt)>.22){troca=1.900;ofiT=0;lTo=null;lDir=0}}else ofiT=0}
- abre=damp(abre,car?0:1,car?16:7,dt);
+ abre=damp(abre,car?0:1,car?16:7,dt);kBr=damp(kBr,KB(car||near.find(forkIn)||aim&&aim.rem<2.200&&aim.p),9,dt);
  // caminhão chegando / saindo
  if(turno&&on)passoTurno(dt);
  if(!turno&&st!=='leave'&&trZ>0){trZ=max(0,trZ-clamp(trZ*1.300,.05,11)*dt);if(trZ<.02){trZ=0;docks();sfx('set')}}
@@ -746,7 +748,7 @@ function step(dt){
   // drift apontando para o pallet da vez: segura a rotação na hora certa e traz a máquina para a linha, sem dar tranco
  posD=dr>.35?1.1:posD-dt;mira=null;
  const tg=cur||(turno&&!car&&dr>.12?pend().filter(p=>serve(p)&&p.rua===ruaDe(F.x,F.z)).sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]:null);
- if(on&&!car&&tg&&serve(tg)&&dr>.12&&ruaDe(F.x,F.z)===tg.rua){const th=tg.th,dx=tg.x-F.x,dz=tg.z-F.z,e=dx*cos(th)-dz*sin(th),rem=dx*sin(th)+dz*cos(th)-1.1,a=wrap(th-F.h);
+ if(on&&!car&&tg&&serve(tg)&&dr>.12&&ruaDe(F.x,F.z)===tg.rua){const th=tg.th,dx=tg.x-F.x,dz=tg.z-F.z,e=dx*cos(th)-dz*sin(th),rem=dx*sin(th)+dz*cos(th)-LZ(tg),a=wrap(th-F.h);
   if(rem>-.1&&rem<4.500&&abs(e)<2.200&&abs(a)<1.150&&!(abs(jx)>.5&&jx*a>.12)){mira={e,rem,a};const p=1-abs(a)/1.150,n={...F,h:F.h+clamp(a*(1-Math.exp(-3.500*p*dt)),-1.300*dt,1.3*dt)},m=clamp(e*(1-Math.exp(-2.200*(.35+p)*dt)),-1.200*dt,1.2*dt);n.x+=cos(th)*m;n.z-=sin(th)*m;if(pen(n)<=pen(F)+1e-5){F.x=n.x;F.z=n.z;F.h=wrap(n.h)}
    if(abs(a)<.4){dr=damp(dr,0,9,dt);F.sl=damp(F.sl,0,6,dt)}if(rem<2.600)tv=min(tv,max(.8,(rem-1)*2.400))}}
  const freia=jy*F.v<0&&vA>2.300,ac0=(mira&&vA>abs(tv)?8.500:dr>.3?freia?5:2.600:abs(tv)<vA?jy>0&&tb>.15&&!aim?1.700:jy?11:6.500:F.v<1.5&&tv>0?6.500:4.5)*(rk&&car&&car.t===7?.5:1)*dt;F.v+=clamp(tv-F.v,-ac0,ac0);
@@ -788,12 +790,12 @@ function step(dt){
      else F.fh=max(nf,.13)}
     else if(pen({...F,fh:nf})<=pen(F)+1e-5)F.fh=nf}
    else{const p=l>0&&near.find(p=>forkIn(p)&&nf>p.y+.13);
-    if(p){const[lx,lz]=loc(F,p.x,p.z);if(rk&&onTop(p)&&!(p.em&&p.em.sb===p)){lTo=null;if(msgT<=0)say('Tire a carga de cima primeiro',1.600)}else if(rk&&!order.includes(p.c===3?p.esp:p)&&(p.c===1||p.c===3)){lTo=null;if(msgT<=0)say('Esta é da próxima carreta',1.500)}else if(p.c!==1&&p.c!==3||p.on){lTo=null;if(msgT<=0)say(p.on?'Este já está entregue':'Este não é da ordem',1.4)}else if(lz>1.4){lTo=null;if(msgT<=0)say('Avance mais um pouco',1.2)}
+    if(p){const[lx,lz]=loc(F,p.x,p.z);if(rk&&onTop(p)&&!(p.em&&p.em.sb===p)){lTo=null;if(msgT<=0)say('Tire a carga de cima primeiro',1.600)}else if(rk&&!order.includes(p.c===3?p.esp:p)&&(p.c===1||p.c===3)){lTo=null;if(msgT<=0)say('Esta é da próxima carreta',1.500)}else if(p.c!==1&&p.c!==3||p.on){lTo=null;if(msgT<=0)say(p.on?'Este já está entregue':'Este não é da ordem',1.4)}else if(lz>LZ(p)+.3){lTo=null;if(msgT<=0)say('Avance mais um pouco',1.2)}
      else{car=cur=p;p.on=0;if(turno)aceita(p);p.l0=dmg;reC=reT=0;drC=0;p.lx=lx;p.lz=lz;p.dh=wrap(p.h-F.h);F.fh=p.y+.13;wobV+=.25;latch=1;F.v=min(F.v,0);sfx('pick')}}
     else if(pen({...F,fh:nf})<=pen(F)+1e-5)F.fh=nf}
    if(F.fh===f0&&!d)lTo=null;sway=min(1,abs(F.fh-f0)/dt);if(F.fh>f0+1e-4)bombaT=.32}}
  bombaT-=dt;bomba=damp(bomba,on&&bombaT>0?(car?1:.85):0,bombaT>0?11:4.500,dt);
- if(car){const a=angOff(car.dh,0),c0=car.lx,n0=pen(F);car.lx=damp(c0,0,5,dt);car.dh-=a*(1-Math.exp(-5*dt));if(pen(F)>n0+1e-5){car.lx=c0;car.dh+=a*(1-Math.exp(-5*dt))}}
+ if(car){const a=angOff(car.dh,0),c0=car.lx,n0=pen(F);const z0=car.lz;car.lx=damp(c0,0,5,dt);car.lz=damp(z0,LZ(car),5,dt);car.dh-=a*(1-Math.exp(-5*dt));if(pen(F)>n0+1e-5){car.lx=c0;car.lz=z0;car.dh+=a*(1-Math.exp(-5*dt))}}
  if(car){const q=carPose(F);car.x=q.x;car.y=q.y;car.z=q.z;car.h=q.h}
  // carga alta: velocidade, curva e freada vão desequilibrando até cair
  const lat=F.v*w,acel=(F.v-v0)/dt,hf=car&&!naRack(car.x,car.z)?max(0,car.y-.6):0,str=bo.s*(hf*(.28*abs(lat)+.36*max(0,abs(F.v)-1.7)+.045*abs(acel))+(car?dr*abs(F.sl)*(hf>.3?.55:1.1)+max(0,abs(F.v)-3.700)*abs(lat)*(hf>.3?.12:.2):0)),
@@ -859,7 +861,7 @@ function parte(i,ok){const t=TR[i];t.s='out';t.v=0;t.ok=ok;for(const p of t.o){p
  if(rk)parteR(ok,i);else if(ok){fech++;levou+=t.o.length;const n=t.o.length,b=round(250*n*t.pg*bo.r*EST[est].pg/10)*10;relo+=TU.fecha;sfx('win');ponto(b,'Carreta fechada · +'+TU.fecha+' s','e');bo.b=bo.bt;if(fase.pk)perkT=1.1}
  else{perd++;seq=0;sfx('horn');ponto(-200,'Perdeu a carreta','b');say('A carreta da vaga '+(i+1)+' foi embora',3)}
  if(!car&&!cur)nextCur()}
-const solta1=p=>{if(rk){const t=p.tp;if(t&&t.c===3&&t!==car){t.c=0;t.esp=null}return guarda(p,0)}const c=end(p.rua,p.pos,p.niv);p.urg=0;if(hypot(p.x-c.x,p.z-c.z)>.1||abs(p.y-c.y)>.05)guarda(p,0);else p.c=0};
+const solta1=p=>{if(rk){const t=p.tp;if(t&&t.c===3&&t!==car){guarda(t,0);t.esp=p}return guarda(p,0)}const c=end(p.rua,p.pos,p.niv);p.urg=0;if(hypot(p.x-c.x,p.z-c.z)>.1||abs(p.y-c.y)>.05)guarda(p,0);else p.c=0};
 function guarda(p,sumiu){p.c=2;p.on=0;p.urg=0;p.alvo=null;p.sb=p.em=p.tp=null;p.qb=p.rem=0;if(sumiu)p.x=999;repo.push(p)}
 function entrega(p){const t=TR[p.k],m=mult(),b=200+10*round(20*clamp(1.8-tIt/28,0,1)),lim=dmg===p.l0,u=p.urg,sr=!gpsU,dx=min(5,round(drC/60)),rs=reT>8&&reC>reT*.5;vgE=null;tIt=0;seq++;entr++;sfx('ok');
  p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];
@@ -1021,7 +1023,7 @@ function scene(now){list=[];xray=-1;const f=F,B=mul(T(f.x,st==='pause'?0:sin(now
  pf(flBody,B);if(!(cam===1&&olho>.25&&st!=='menu'))pf(flTeto,B);const r=f.d||0;
  operador(B,now,pf,cam===1&&st!=='menu'&&st!=='order');
  for(const s of[-1,1]){pf(flWF,mul(B,mul(T(s*.46,.34,0),RX(r/.34))));pf(flWR,mul(B,mul(T(s*.42,.27,-1.35),mul(RY(-f.s),RX(r/.27)))))}
- const ti=mul(B,mul(T(0,.3,.33),mul(RX(car?-.035:0),T(0,-.3,-.33))));pf(flMast,ti);const up=max(0,f.fh-1);pf(flMast2,mul(ti,T(0,up,0)));{const tr=troca>0?1-abs(troca-.9)/1:0,s=clamp(tr,0,1),MF=mul(ti,T(0,f.fh+empA,s*.75)),desenha=(q,M,ab)=>{if(q){pf(flCl,M);for(const[m,k]of[[flCE,1],[flCD,-1]])pf(m,mul(M,mul(T(k*.36,.5,.55),RY(k*(ab*.2)))))}else pf(flFork,M)};desenha(eq,MF,abre);
+ const ti=mul(B,mul(T(0,.3,.33),mul(RX(car?-.035:0),T(0,-.3,-.33))));pf(flMast,ti);const up=max(0,f.fh-1);pf(flMast2,mul(ti,T(0,up,0)));{const tr=troca>0?1-abs(troca-.9)/1:0,s=clamp(tr,0,1),MF=mul(ti,T(0,f.fh+empA,s*.75)),desenha=(q,M,ab)=>{if(q){const kb=ab===abre?kBr:1,E=mul(M,mul(T(0,0,.55+.55*kb),mul([kb,0,0,0,0,1,0,0,0,0,kb,0,0,0,0,1],T(0,0,-1.1))));pf(flCl,M);for(const[m,k]of[[flCE,1],[flCD,-1]])pf(m,mul(E,mul(T(k*.36,.5-max(0,1-kb)*.55,.55),RY(k*(ab*.2)))))}else pf(flFork,M)};desenha(eq,MF,abre);
   const X=T(OFI.x+2.900,.02,15.200);desenha(1-eq,mul(X,T(0,0,-.3)),.4);
   if(troca>0&&Math.random()<.5){const p=tp(MF,[(Math.random()-.5)*.7,.4,.45]);fum.push({x:p[0],y:p[1],z:p[2],l:.35,r:.05})}}
  const cy=cam===2||st!=='play'&&st!=='leave'?camH:camY,cc=[f.x+sin(cy)*5,f.z+cos(cy)*5];for(const p of pals){if(p!==car&&!(car&&p.sb===car)&&st!=='order'&&hypot(p.x-cc[0],p.z-cc[1])>18&&!vis(p.x,p.y+.6,p.z,1.1))continue;let M;if(p===car)M=mul(ti,mul(T(p.lx,f.fh-.13,p.lz),mul(RY(p.dh),RZm(wob))));else if(car&&p.sb===car)M=mul(ti,mul(T(car.lx+wob*.5,f.fh-.13+alt1(car),car.lz),mul(RY(car.dh),RZm(wob*2))));else M=mul(T(p.x,p.y,p.z),RY(p.h));put(palM[p.t],M,p===car||car&&p.sb===car?[9,0,0,0]:0)}
