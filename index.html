@@ -80,6 +80,18 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <style>
 #ctl{position:fixed;left:16px;right:16px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
 #zona{position:fixed;left:0;bottom:0;width:50%;height:46%;pointer-events:auto;touch-action:none}
+/* tutorial do volante: escurece o jogo e deixa só o volante em evidência */
+#tu{position:fixed;inset:0;background:#0f171ec4;pointer-events:none}
+body.tu #ctl{z-index:2}body.tu #vol{background:#fff;border-radius:50%;box-shadow:0 0 0 7px #ffffff40;overflow:visible}body.tu #rg{opacity:.12;pointer-events:none}body.tu #rg *{pointer-events:none}body.tu #top{visibility:hidden}body.tu #bd,body.tu #pop{visibility:hidden}
+#tuT{position:absolute;left:20px;right:20px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 290px);color:#fff;font:400 18px/1.35 Saira,sans-serif}#tuT b{display:block;font:700 36px/1.05 "Saira Condensed",sans-serif;margin-bottom:6px}
+#tuR{position:absolute;height:64px;transform:translateX(-50%);width:200px}
+#tuR i{position:absolute;top:22px;height:20px;width:88px;background:#ffffff40;border-radius:10px;overflow:hidden}#tuE{left:0}#tuD{right:0}#tuR i:after{content:'';position:absolute;inset:0;background:var(--or);border-radius:10px;transform:scaleX(var(--v,0))}#tuD:after{transform-origin:left}#tuE:after{transform-origin:right}#tuR i.k{background:var(--ok)}#tuR i.k:after{background:var(--ok);transform:none}
+#tuM{position:absolute;left:78px;top:6px;width:46px}#tuM.d{animation:tuD 1.5s ease-in-out infinite}#tuM.e{animation:tuE 1.5s ease-in-out infinite}#tuM.x{opacity:0}
+@keyframes tuD{0%,15%{transform:none;opacity:1}65%,80%{transform:translateX(74px);opacity:1}95%,100%{transform:translateX(74px);opacity:0}}
+@keyframes tuE{0%,15%{transform:none;opacity:1}65%,80%{transform:translateX(-74px);opacity:1}95%,100%{transform:translateX(-74px);opacity:0}}
+#tuP{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));min-height:46px;padding:0 20px;border-radius:12px;background:#ffffff2b;color:#fff;pointer-events:auto}
+@media(max-height:480px){#tuT{left:240px;bottom:auto;top:28%}}
+@media(prefers-reduced-motion:reduce){#tuM.d,#tuM.e{animation-duration:4s}}
 #vol{width:148px;height:148px;display:block;pointer-events:none;filter:drop-shadow(0 3px 0 #1b253040)}
 #joy{pointer-events:auto;touch-action:none;position:relative;width:148px;height:148px;border-radius:50%;background:#ffffffa6;box-shadow:inset 0 0 0 3px #1b25302e}
 #knob{position:absolute;left:44px;top:44px;width:60px;height:60px;border-radius:50%;background:var(--or);box-shadow:0 4px 0 #b84500;pointer-events:none}
@@ -100,6 +112,12 @@ body.tec #ctl{justify-content:flex-end}body.tec #vol,body.tec #joy,body.tec #ped
 #re{width:62px;height:82px;background:#ffffffe0;box-shadow:0 5px 0 #1b253040}
 @media(max-height:480px){#fr{height:84px}#re{height:66px}#vol,#joy{width:132px;height:132px}#knob{left:36px;top:36px}#row{max-width:400px}}
 </style>
+<div id="tu" hidden>
+  <div id="tuT" role="status"><b></b><span></span></div>
+  <div id="tuR" aria-hidden="true"><i id="tuE"></i><i id="tuD"></i>
+   <svg id="tuM" viewBox="0 0 48 60"><path d="M17 33V10a6 6 0 0 1 12 0v17l10 2.500c4 1 6 4 5.500 8L43 48c-.6 5-4 9-9 9H24c-4 0-7-2-9-5L5 38c-2-3-1-6 1.500-7.500S12 30 14 31.500z" fill="#fff" stroke="#1b2530" stroke-width="3" stroke-linejoin="round"/></svg></div>
+  <button id="tuP">Pular</button>
+</div>
 <div id="ctl" hidden>
   <div id="zona" aria-label="Volante: arraste para os lados"></div>
   <svg id="vol" viewBox="-50 -50 100 100"><g id="vg"><circle r="41" fill="none" stroke="#1b2530" stroke-width="10"/><circle r="41" fill="none" stroke="#ffffff2e" stroke-width="2"/><path d="M-37 2H37M0 2V37" stroke="#1b2530" stroke-width="9"/><circle r="13" fill="#1b2530"/><path d="M-6-3h4l5-4v14l-5-4h-4z" fill="#fff"/><circle cx="-29" cy="-29" r="11" fill="#b84500"/><circle cx="-29" cy="-30.500" r="10" fill="#ff6a13"/></g></svg>
@@ -157,6 +175,7 @@ body.tec #ctl{justify-content:flex-end}body.tec #vol,body.tec #joy,body.tec #ped
   <div id="fs"></div>
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina. No Turno: 1 e 2 filtram a carreta, E aceita o urgente, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
+  <button id="bV" class="bs" hidden>Como usar o volante</button>
   <button id="bF" class="bs" hidden>Encerrar turno</button>
 </div></div>
 
@@ -971,7 +990,7 @@ const sk=i=>'s'+i,grava=()=>{try{localStorage.setItem('patio-carga',JSON.stringi
 function seg(id,ops,v,fn){$(id).innerHTML=ops.map((o,i)=>`<button id="${id+i}" aria-pressed="${i===v}">${o}</button>`).join('');ops.forEach((o,i)=>$(id+i).onclick=()=>{fn(i);seg(id,ops,i,fn)})}
 function controle(i){save.ctl=i;grava();$('joy').toggleAttribute('hidden',!i);$('ped').hidden=!!i;$('vol').style.display=$('zona').style.display=i?'none':''}
 function fases(){$('fs').innerHTML=FASES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===sel}"><span>${i+1}. ${f.n} <small>${f.pal+f.bob} cargas</small></span>${stars(save[sk(i)]|0)}</button>`).join('');FASES.forEach((f,i)=>$('f'+i).onclick=()=>{sel=i;if(mode==='pause'&&i!==ph){mode='new';$('go').textContent='Receber esta ordem'}fases()})}
-function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&!(FT[min(save.fs|0,save.nv|0)].cg<2));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bF').hidden=!(fm||mode==='pause'&&turno);
+function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&!(FT[min(save.fs|0,save.nv|0)].cg<2));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('bF').hidden=!(fm||mode==='pause'&&turno);
  if(o&&casa){seg('sM',['Tranquilo','Turno'],tu?1:0,i=>{save.modo=i;grava();inicio();menu(true)});if(tu){painel();seg('sE',EQ,eq0,i=>{eq0=save.eq=i;grava()})}}if(o&&!$('fs').hidden)fases();if(o)$('menu').scrollTop=0}
 function inicio(){$('mP').hidden=$('mT').hidden=false;$('big').hidden=true;loja=0;$('mT').textContent=save.modo?'Expedição Papel':'Ordens livres';$('mP').textContent=save.modo?FT[aberta(save.fs|0)?save.fs|0:save.nv|0].d:'Receba a ordem, busque cada carga na posição e feche a carreta.';$('go').textContent=save.modo?'Começar a fase':'Receber a ordem'}
 function ordem(){st='order';mode='order';hud.k='';$('big').hidden=true;$('mT').textContent='Nova ordem';$('mP').textContent=`Nº ${nOrd}, carreta na vaga ${dk+1}. ${[FASES[ph].pal&&FASES[ph].pal+' pallets',FASES[ph].bob&&FASES[ph].bob+' bobinas'].filter(Boolean).join(' e ')}. Três estrelas com ${meta3()} pontos.`+(save['rs'+ph]?` Seu recorde: ${save['rs'+ph]}.`:'');$('os').className=order.length>4?'two':'';$('os').innerHTML=order.map(p=>`<div><img src="${FOTO[p.t]}" alt=""><span>${PROD[p.t]}<b>${p.a}</b><i class="${p.bob?'c':''}">${p.bob?'Clamp':'Garfo'}</i></span></div>`).join('');seg('sE',EQ,eq,i=>{eq=eq0=save.eq=i;grava();nextCur()});$('go').textContent='Começar';menu(true);if(ac){tone(880,0,.12);tone(1175,.13,.25)}}
@@ -980,7 +999,20 @@ function result(){const f=FASES[ph],n=pts>=meta3()?3:pts>=meta3()*.6?2:1,rec=pts
  mode='new';$('mT').textContent=['Carreta liberada','Bom carregamento','Expedição perfeita'][n-1];$('big').hidden=false;$('big').innerHTML=stars(n);$('mP').textContent=`${pts} pontos em ${fmt(time)}${rec?', novo recorde':''}. Entregas +${cont.e}, manobras +${cont.m}, batidas ${cont.b?'−'+abs(cont.b):0}.`+(n<3?` Três estrelas: ${meta3()}.`:'');$('go').textContent=last?'Jogar de novo':'Próxima ordem';menu(true)}
 let was='play';
 function pause(){if(st!=='play'&&st!=='leave')return;was=st;st='pause';mode='pause';$('bF').textContent='Encerrar turno';sel=turno?sel:ph;$('mT').textContent='Pausa';$('big').hidden=true;$('mP').textContent=turno?`${fase.nc?'Fase '+(nf+1)+', '+fase.n:'Sem fim'}. ${fmt(relo)} no relógio, ${fase.nc?feitas()+' de '+total()+' cargas entregues':pts+' pontos'}.`:'Ordem '+(ph+1)+', '+FASES[ph].n+'. A máquina fica onde está.';$('go').textContent='Continuar';menu(true)}
-$('go').onclick=()=>{audio();if(mode==='pause')st=was;else if(mode==='order'){st='play';mode='new';arranca()}else if(save.modo){loadT();mode='new';arranca()}else{load(sel);save.last=sel;return ordem()}menu(false)};
+/* ===== Tutorial do volante: primeira partida no celular. O jogo e o relógio esperam ===== */
+const toque=()=>matchMedia('(pointer:coarse)').matches;
+let tu=null;
+function tutor(){tu={p:0,s:0,vai:st,g:0,gir:0,dx:0,dy:0};st='tuto';mode='new';stops.forEach(f=>f());document.body.classList.add('tu');$('tu').hidden=false;$('tuE').className=$('tuD').className='';diz()}
+function diz(){const t=[['Arraste para a direita','Encoste o dedo no volante e deslize para o lado. Não precisa girar.'],['Agora para a esquerda','Deslize para o outro lado, sem soltar o dedo se quiser.'],['Isso, é só arrastar!','Quanto mais longe o dedo vai, mais a máquina vira. Soltou, ela volta a andar reto.']][tu.p];$('tuT').firstElementChild.textContent=t[0];$('tuT').lastElementChild.textContent=t[1];$('tuM').setAttribute('class',['d','e','x'][tu.p])}
+function passoTutor(dt){const b=$('vol').getBoundingClientRect(),R=$('tuR').style;R.left=max(108,b.left+b.width/2)+'px';R.top=b.top-74+'px';
+ $('vg').setAttribute('transform',`rotate(${(volA*140).toFixed(0)})`);$('tuD').style.setProperty('--v',max(0,volA).toFixed(2));$('tuE').style.setProperty('--v',max(0,-volA).toFixed(2));
+ if(tu.p<2){const v=tu.p?-inp.x:inp.x;$('tuM').style.opacity=volId!==null&&v>.15?.25:'';tu.s=v>.7?tu.s+dt:0;if(tu.s>.18){$(tu.p?'tuE':'tuD').className='k';tu.p++;tu.s=0;tu.gir=0;sfx('ok');diz()}}
+ else if($('tuM').style.opacity='',(tu.s+=dt)>2.2&&volId===null||tu.s>4)fimTutor()}
+// quem tenta girar em círculo recebe a dica na hora
+addEventListener('pointermove',e=>{if(!tu||tu.p>1||volId!==e.pointerId)return;tu.dx+=abs(e.movementX||0);tu.dy+=abs(e.movementY||0);if(tu.dy>90&&tu.dy>tu.dx*.8){tu.dx=tu.dy=0;$('tuT').lastElementChild.textContent='Não gire em círculo: deslize o dedo reto para '+(tu.p?'a esquerda':'a direita')+'.'}},true);
+function fimTutor(){if(!tu)return;st=tu.vai;tu=null;save.tv=1;grava();document.body.classList.remove('tu');$('tu').hidden=true;hud.k=''}
+$('go').onclick=()=>{audio();if(mode==='pause')st=was;else if(mode==='order'){st='play';mode='new';arranca()}else if(save.modo){loadT();mode='new';arranca()}else{load(sel);save.last=sel;return ordem()}menu(false);if(!save.tv&&!save.ctl&&toque())tutor()};
+$('bV').onclick=()=>{st=was;menu(false);tutor()};$('tuP').onclick=()=>fimTutor();
 $('cv').onclick=()=>aceita();$('bF').onclick=()=>{if(mode==='fim'){mode='new';inicio();menu(true)}else fim(1)};for(const i of[0,1])$('t'+i).onclick=()=>foca(i);
 $('bMenu').onclick=pause;const buzina=()=>{audio();sfx('horn')};
 /* ===== Controles ===== */
@@ -999,7 +1031,7 @@ function par2(el,a,b,fn){let id=null;const mv=e=>{if(e.pointerId!==id)return;con
  el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}audio();mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===id)up()})}
 par2($('ped'),$('re'),$('fr'),v=>inp.y=v);par2($('gar'),$('gd'),$('gu'),v=>{inp.l=v;if(v)inp.lp=v});
 let drag=null;cv.addEventListener('pointerdown',e=>{drag={i:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&drag.i===e.pointerId){orb-=(e.clientX-drag.x)*.008;drag.x=e.clientX}});for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(drag?.i===e.pointerId)drag=null});
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^arrow| /.test(k)&&st==='play')e.preventDefault();if(e.repeat)return;key[k]=1;if(/^(w|a|s|d|arrow.+)$/.test(k))document.body.classList.add('tec');if(st==='perk'&&'123'.includes(k))$('pk').children[k-1]?.click();if(st==='play'){if(k==='h')buzina();if(turno&&(k==='q'||k==='1'||k==='2'))foca(k==='q'?(fc<1?fc+1:fc):k-1);if(turno&&k==='e')aceita();if(turno&&k==='g')pedeRota();if(k==='escape'||k==='p')pause()}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^arrow| /.test(k)&&st==='play')e.preventDefault();if(e.repeat)return;key[k]=1;if(/^(w|a|s|d|arrow.+)$/.test(k)){document.body.classList.add('tec');fimTutor()}if(st==='perk'&&'123'.includes(k))$('pk').children[k-1]?.click();if(st==='play'){if(k==='h')buzina();if(turno&&(k==='q'||k==='1'||k==='2'))foca(k==='q'?(fc<1?fc+1:fc):k-1);if(turno&&k==='e')aceita();if(turno&&k==='g')pedeRota();if(k==='escape'||k==='p')pause()}});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.remove('tec')},true);
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stops.forEach(f=>f());if(st==='play')pause();ac?.suspend()}});
@@ -1009,6 +1041,7 @@ for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e
 let lt=0,acc=0,manual=false;
 function frame(now){requestAnimationFrame(frame);if(manual)return;const dt=min(.1,(now-lt)/1000||.016);lt=now;
  if(st==='play'||st==='leave'||st==='order'){acc+=dt;let n=0;while(acc>1/60&&n++<6){const v=F.v;step(1/60);F.d=(F.d||0)+v/60;acc-=1/60}if(n>=6)acc=0;if(st==='play'||st==='leave')hud()}
+ if(st==='tuto')passoTutor(dt);
  if(st!=='pause'){slow=lerp(slow,dt,.03);if(slow>.03&&q>.55&&now>4000){q*=.85;slow=.016}draw(now,dt)}hum(dt)}
 function start(d){controle(save.ctl?1:0);seg('sC',['Volante','Direcional'],save.ctl?1:0,controle);seg('sK',['Atrás','Cabine','Operador','Garfo'],0,i=>{cam=[0,3,1,2][i];camP=null;orb=0});load(sel);st='menu';trZ=0;docks();if(d&&d.ph>=0){sel=clamp(d.ph|0,0,FASES.length-1)}inicio();menu(true);requestAnimationFrame(frame)}
 LOGO.onload=()=>{arte();fotos();hud.k='';if(st==='order')ordem()};LOGO.src=$('lg').src;
