@@ -24,7 +24,7 @@ No celular, o volante e os pedais aparecem na tela.
 
 ### Missões
 
-A cada 2 ou 3 carretas, o líder da expedição oferece duas missões e você escolhe uma: **Inventário** (ler etiquetas com o coletor, no tempo do laser) ou **Descarga** (guardar no estoque o que chegou).
+A cada 2 ou 3 carretas, o Jean, líder da expedição, oferece duas missões e você escolhe uma: **Inventário** (ler etiquetas com o coletor, no tempo do laser) ou **Descarga** (guardar no estoque o que chegou).
 
 ### Celular como controle
 
