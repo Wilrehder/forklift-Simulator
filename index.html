@@ -10,6 +10,8 @@
 /* Galpão de expedição claro: concreto, laranja de máquina, azul de porta-pallets */
 :root{color-scheme:light;--ink:#1b2530;--paper:#fff;--or:#ff6a13;--blue:#1c5fa8;--ok:#138a4e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* sem zoom do navegador durante o jogo: pinça e toque duplo */
+html,body,body *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#menu,#menu *{touch-action:pan-y}
 html,body{height:100%;margin:0;overflow:hidden;background:#b9d3e4;color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 h1,h2,b,button{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:700}
 button{font-size:19px;color:var(--ink);border:0;cursor:pointer;touch-action:none}
@@ -1039,6 +1041,15 @@ setInterval(()=>{const k=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0);
 function par2(el,a,b,fn){let id=null;const mv=e=>{if(e.pointerId!==id)return;const v=e.clientX<(a.getBoundingClientRect().right+b.getBoundingClientRect().left)/2?-1:1;a.classList.toggle('p',v<0);b.classList.toggle('p',v>0);fn(v)},up=()=>{id=null;a.classList.remove('p');b.classList.remove('p');fn(0)};stops.push(up);
  el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}audio();mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===id)up()})}
 par2($('ped'),$('re'),$('fr'),v=>inp.y=v);par2($('gar'),$('gd'),$('gu'),v=>{inp.l=v;if(v)inp.lp=v});
+// o Safari do iPhone ignora user-scalable=no: dois polegares viram pinça e dois toques rápidos viram zoom
+for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
+{const sem={passive:false},menuDe=e=>e.target.closest?.('#menu'),bot=e=>e.target.closest?.('button,a');let ut=0;
+ document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!bot(e)||!menuDe(e)&&!bot(e))if(e.cancelable)e.preventDefault()},sem);
+ document.addEventListener('touchmove',e=>{if((e.touches.length>1||!menuDe(e))&&e.cancelable)e.preventDefault()},sem);
+ // segundo toque rápido em um botão: impede o zoom e entrega o clique mesmo assim
+ document.addEventListener('touchend',e=>{const n=performance.now(),b=bot(e);if(n-ut<350&&e.cancelable){e.preventDefault();if(b&&!b.disabled){const t=e.changedTouches[0],q=b.getBoundingClientRect();if(t.clientX>=q.left&&t.clientX<=q.right&&t.clientY>=q.top&&t.clientY<=q.bottom)b.click()}}ut=n},sem);
+ // se ainda assim abrir com zoom, volta ao tamanho normal
+ const vv=window.visualViewport,mv=document.querySelector('meta[name=viewport]');let zt=0;if(vv&&mv)vv.addEventListener('resize',()=>{if(vv.scale>1.02&&!zt){const c=mv.content;zt=1;mv.content=c+',minimum-scale=1';setTimeout(()=>{mv.content=c;zt=0},300)}})}
 let drag=null;cv.addEventListener('pointerdown',e=>{drag={i:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&drag.i===e.pointerId){orb-=(e.clientX-drag.x)*.008;drag.x=e.clientX}});for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(drag?.i===e.pointerId)drag=null});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^arrow| /.test(k)&&st==='play')e.preventDefault();if(e.repeat)return;key[k]=1;if(/^(w|a|s|d|arrow.+)$/.test(k)){document.body.classList.add('tec');fimTutor()}if(st==='perk'&&'123'.includes(k))$('pk').children[k-1]?.click();if(st==='play'){if(k==='h')buzina();if(turno&&(k==='q'||k==='1'||k==='2'))foca(k==='q'?(fc<1?fc+1:fc):k-1);if(turno&&k==='e')aceita();if(turno&&k==='g')pedeRota();if(k==='escape'||k==='p')pause()}});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.remove('tec')},true);
