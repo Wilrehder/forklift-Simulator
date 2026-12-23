@@ -4,7 +4,13 @@ Jogo 3D de empilhadeira que roda direto no navegador, no celular e no computador
 
 **Jogar:** https://wilrehder.github.io/forklift-Simulator/
 
-## Fases
+## Modos
+
+- **Tranquilo**: ordens sem pressa, para treinar
+- **Turno**: quatro fases contra o relógio, com recompensas
+- **Ranqueada**: três vidas, sem relógio, multiplicador e dificuldade que sobe com os pontos
+
+## Fases do Turno
 
 1. **Pallets**: 5 pallets com o garfo, com a rota sempre ligada
 2. **Bobinas**: 6 bobinas com o clamp
