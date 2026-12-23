@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function aparelho() { return get(/databases/$(db)/documents/aparelhos/$(request.auth.uid)).data; }
+    function aparelhoDepois() { return getAfter(/databases/$(db)/documents/aparelhos/$(request.auth.uid)).data; }
+
+    // apelido, recorde e nível: todos leem, só o dono grava e só para subir
+    match /jogadores/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && aparelhoDepois().id == id
+        && id.matches('^[a-z0-9]{3,16}$')
+        && request.resource.data.keys().hasOnly(['nome', 'p', 'n', 'd'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 3 && request.resource.data.nome.size() <= 16
+        && request.resource.data.p == 0 && request.resource.data.n == 0 && request.resource.data.d == '';
+      allow update: if request.auth != null && aparelho().id == id
+        && request.resource.data.keys().hasOnly(['nome', 'p', 'n', 'd'])
+        && request.resource.data.nome == resource.data.nome
+        && request.resource.data.p is int && request.resource.data.p > resource.data.p
+        && request.resource.data.p <= 3000 + 200 * getAfter(/databases/$(db)/documents/privado/$(id)).data.s
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 200
+        && request.resource.data.d is string && request.resource.data.d.size() <= 10;
+    }
+
+    // código embaralhado e tempo jogado: só o dono lê
+    match /privado/{id} {
+      allow get: if request.auth != null && aparelho().id == id;
+      allow create: if request.auth != null && aparelhoDepois().id == id
+        && request.resource.data.keys().hasOnly(['k', 's', 'n', 'c', 'u'])
+        && request.resource.data.k is string && request.resource.data.k.size() == 64
+        && request.resource.data.s == 0 && request.resource.data.n == 0 && request.resource.data.c == 0
+        && request.resource.data.u == request.time;
+      allow update: if request.auth != null && aparelho().id == id
+        && request.resource.data.keys().hasOnly(['k', 's', 'n', 'c', 'u'])
+        && request.resource.data.k == resource.data.k
+        && request.resource.data.u == request.time
+        && request.resource.data.s >= resource.data.s && request.resource.data.s <= resource.data.s + 600
+        && (request.resource.data.s - resource.data.s) * 1000 <= request.time.toMillis() - resource.data.u.toMillis() + 60000
+        && request.resource.data.n >= resource.data.n && request.resource.data.n <= resource.data.n + 20
+        && request.resource.data.c >= resource.data.c && request.resource.data.c <= resource.data.c + 200;
+    }
+
+    // liga o aparelho ao jogador: só com o código certo
+    match /aparelhos/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id', 'k'])
+        && getAfter(/databases/$(db)/documents/privado/$(request.resource.data.id)).data.k == request.resource.data.k;
+    }
+
+    // soma da galera
+    match /total/geral {
+      allow get: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['s', 'n', 'c'])
+        && request.resource.data.s <= 600 && request.resource.data.n <= 20 && request.resource.data.c <= 200;
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['s', 'n', 'c'])
+        && request.resource.data.s >= resource.data.s && request.resource.data.s <= resource.data.s + 600
+        && request.resource.data.n >= resource.data.n && request.resource.data.n <= resource.data.n + 20
+        && request.resource.data.c >= resource.data.c && request.resource.data.c <= resource.data.c + 200;
+    }
+  }
+}
