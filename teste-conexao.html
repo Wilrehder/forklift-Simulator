@@ -3,6 +3,9 @@
 const l=[],o=document.getElementById('o'),t0=performance.now(),w=s=>{l.push(((performance.now()-t0)/1000).toFixed(1)+'s '+s);o.textContent=l.slice(-25).join('\n')};
 w('Peer: '+typeof Peer+' RTC: '+typeof RTCPeerConnection);
 const p=new Peer('simemp-'+location.hash.slice(1));p.on('open',i=>w('registrado '+i));p.on('error',e=>w('erro '+e.type));p.on('disconnected',()=>w('servidor caiu'));
-let n=0,u='',mx=0,la=0;p.on('connection',c=>{w('chegou conexao');c.on('open',()=>{w('ABERTA serial='+c.serialization);setInterval(()=>c.send({g:'2',s:1,r:1,a:'Vale o dobro',m:0,p:0}),500)});c.on('close',()=>w('fechou'));
+let n=0,u='',mx=0,la=0;p.on('connection',c=>{w('chegou conexao');const q=c.peerConnection;if(q){const f=()=>w('ice '+q.iceConnectionState+' coleta '+q.iceGatheringState+' local '+(q.localDescription?.sdp.match(/typ \w+/g)||[]).join(' ')+' remoto '+(q.remoteDescription?.sdp.match(/typ \w+/g)||[]).join(' '));q.addEventListener('iceconnectionstatechange',f);q.addEventListener('icecandidate',e=>w('cand '+(e.candidate?.type||'fim')+' '+(e.candidate?.protocol||'')));setTimeout(f,4000)}c.on('open',()=>{w('ABERTA serial='+c.serialization);setInterval(()=>c.send({g:'2',s:1,r:1,a:'Vale o dobro',m:0,p:0}),500)});c.on('close',()=>w('fechou'));
 c.on('data',d=>{const a=performance.now();if(la)mx=Math.max(mx,a-la);la=a;n++;if(d.e)w('evento '+d.e);else{const k=[d.x,d.y,d.l].join(',');if(k!==u){u=k;w('comando '+k+' (msg '+n+', maior intervalo '+mx.toFixed(0)+'ms)')}}})});
+
+// laço interno: dois lados na mesma página, sem PeerJS e sem servidor
+(async()=>{const a=new RTCPeerConnection(),b=new RTCPeerConnection();let k=0;a.onicecandidate=e=>{if(e.candidate)k++;b.addIceCandidate(e.candidate)};b.onicecandidate=e=>a.addIceCandidate(e.candidate);const d=a.createDataChannel('x');d.onopen=()=>w('LACO INTERNO ABRIU');await a.setLocalDescription();await b.setRemoteDescription(a.localDescription);await b.setLocalDescription();await a.setRemoteDescription(b.localDescription);setTimeout(()=>w('laco: '+d.readyState+' ice '+a.iceConnectionState+' candidatos '+k),6000)})().catch(e=>w('laco erro '+e.message));
 </script>
