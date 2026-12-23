@@ -39,6 +39,13 @@ button{border:0;color:var(--ink);font-size:19px}
 h1{font-size:36px;line-height:1.05;margin:0 0 6px}#tela p{margin:0 0 16px}
 #op{display:grid;gap:8px}#op button{min-height:54px;border-radius:14px;background:#fff;padding:8px 14px}
 #op .g{min-height:62px;background:var(--or);color:#1b1206;font-size:25px;box-shadow:0 4px 0 #b84500}
+#lei{position:fixed;inset:0;z-index:3;background:#1b2025;color:#fff;display:grid;grid-template-rows:1fr auto auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));text-align:center}
+#leE{position:relative;background:#fbfbf8;border-radius:12px;overflow:hidden;color:#15191d}#leH{position:absolute;left:14px;right:14px;top:8px;display:flex;justify-content:space-between;font-size:14px}#leH b{font-size:17px}
+#leM{position:absolute;left:0;right:0;top:34px;bottom:8px}#leC{position:absolute;left:12%;right:12%}#leC svg{width:100%;height:100%;display:block}#leL{position:absolute;left:3%;right:3%;height:5px;margin-top:-2.5px;border-radius:3px;background:#ff1f1f;box-shadow:0 0 14px 4px #ff2a2a99}
+#leS{font-size:17px;min-height:30px}#leS b{font-size:25px;color:#ffd23d;margin-right:14px}#leB{min-height:84px;border-radius:20px;background:#ffc21a;color:#1b1206;font-size:34px;box-shadow:0 5px 0 #a87800}#leB:active{transform:translateY(4px);box-shadow:none}
+#lei.er #leL{background:#777;box-shadow:none}#lei.er #leE{box-shadow:inset 0 0 0 8px #d8281e}#lei.er #leB{opacity:.4}#lei.ok #leE,#lei.ap #leE{box-shadow:inset 0 0 0 8px #138a4e}#lei.ok #leL,#lei.ap #leL{background:#13b35f;box-shadow:0 0 14px 4px #13b35f99}#lei.ok #leB{background:#fff}#lei.ap #leB{visibility:hidden}
+#leR{display:flex;align-items:center;gap:10px}#leS{flex:1}#leX{min-height:46px;padding:0 15px;border-radius:12px;background:#39424a;color:#fff;font-size:17px}#lei.ok #leX,#lei.ap #leX{display:none}
+@media(max-height:480px){#lei{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;column-gap:16px}#leE{grid-row:1/3}#leR{align-self:end}#leB{height:100%}}
 #luz{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 14px #d8281e;opacity:0}
 #luz.v{animation:lz .45s}@keyframes lz{0%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#gar .on{animation:none}}
@@ -54,6 +61,7 @@ h1{font-size:36px;line-height:1.05;margin:0 0 6px}#tela p{margin:0 0 16px}
     <div id="ped" aria-label="Pedais"><div id="re">Ré</div><div id="fr">Frente</div></div>
   </div>
 </div>
+<div id="lei" hidden><div id="leE"><div id="leH"><b id="leN"></b><span id="leA"></span></div><div id="leM"><div id="leC"></div><div id="leL"></div></div></div><div id="leR"><button id="leX">Sair</button><div id="leS" role="status"></div></div><button id="leB">Bipar</button></div>
 <div id="luz"></div>
 <div id="tela"><div><h1 id="tT">Conectando ao jogo</h1><p id="tP" role="status">Um instante.</p><div id="op"></div></div></div>
 <script>
@@ -63,7 +71,7 @@ const inp={x:0,y:0,l:0},stops=[];
 let peer=null,con=null,ok=false,fala=0,n=0,tent=0,prazo=0,fim=false,ult='',tl='';
 /* ===== Telas ===== */
 function tela(t,p,ops=[]){const k=JSON.stringify([t,p,ops.map(o=>o[0])]);if(k===tl)return;tl=k;stops.forEach(f=>f());$('tela').hidden=false;$('tT').textContent=t;$('tP').textContent=p;$('op').textContent='';
- ops.forEach(([r,f],i)=>{const b=document.createElement('button');b.textContent=r;if(!i&&ops.length<3)b.className='g';b.onclick=f;$('op').append(b)})}
+ ops.forEach(([r,f],i)=>{const b=document.createElement('button');b.textContent=r;if(!i&&ops.length<2)b.className='g';b.onclick=f;$('op').append(b)})}
 function some(){tl='';$('tela').hidden=true}
 /* ===== Ligação com o PC ===== */
 const libs=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
@@ -82,16 +90,25 @@ async function liga(){solta();if(!cod)return tela('Leia o QR code','No PC, abra 
   c.on('data',d=>con===c&&recebe(d));c.on('close',()=>con===c&&!fim&&outra())})}
 function outra(){solta();if(fim||document.hidden)return;if(++tent>4)return falha('Não consegui ligar no PC',REDE);tela('Reconectando','Tentativa '+tent+' de 4.');prazo=setTimeout(liga,1200)}
 const envia=o=>{if(ok&&con?.open)try{con.send(o)}catch(e){}};
-const manda=()=>{ult=inp.x+'|'+inp.y+'|'+inp.l;envia({n:++n,x:+inp.x.toFixed(3),y:inp.y,l:inp.l})},ev=e=>envia({e});
+const manda=()=>{ult=inp.x+'|'+inp.y+'|'+inp.l;envia({n:++n,x:+inp.x.toFixed(3),y:inp.y,l:inp.l})},ev=e=>envia({e}),ev2=o=>envia(o);
 let ped=0;const muda=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(ult!==inp.x+'|'+inp.y+'|'+inp.l)manda()})};
 setInterval(()=>{if(!ok)return;manda();if(performance.now()-fala>4000)outra()},100);
+/* coletor: o laser roda aqui no celular, então o acerto não depende da rede */
+let le=null,lt=0,lk='';const lY=()=>.5-.47*Math.cos(2*Math.PI*(performance.now()-lt)/1000/le.T);
+const codigo=q=>{let x=0,h='';while(x<100){q=q*16807%2147483647;const a=1+q%3*.9;h+=`<rect x="${x.toFixed(1)}" width="${a.toFixed(1)}" height="10"/>`;x+=a+1+(q>>5)%3*.8}return`<svg viewBox="0 0 100 10" preserveAspectRatio="none">${h}</svg>`};
+let ac=null;const som=(f,t,d)=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}};
+function leitor(l){if(!l){if(le){le=null;$('lei').hidden=true}return}if(!le||le.i!==l.i){le={...l,tr:0};lt=performance.now();lk='?';stops.forEach(f=>f());$('lei').hidden=false;$('leN').textContent=l.n;$('leA').textContent=l.a+' · lote '+l.et;$('leC').innerHTML=codigo(+l.et+7);$('leC').style.cssText=`top:${(l.c-l.h/2)*100}%;height:${l.h*100}%`}
+ le.f=l.f;le.ap=l.ap;if(le.foi&&l.f==='mira'&&performance.now()-le.foi>1500)le.foi=0;le.si=l.si;pintaL()}
+function pintaL(){if(!le)return;const er=le.f==='mira'&&performance.now()<le.tr,k=le.f==='lido'?le.ap?'ap':'ok':er?'er':'';if(k===lk)return;lk=k;$('lei').className=k;$('leB').textContent=le.f==='lido'?'Divergência':'Bipar';$('leS').innerHTML=le.f==='lido'?`Etiqueta <b>${le.et}</b> Sistema <b>${le.si}</b>`:er?'Fora do código. Espere o leitor':'Clique quando o laser estiver no código'}
+$('leB').addEventListener('pointerdown',e=>{e.preventDefault();if(!le)return;if(le.f==='lido'){if(!le.ap)ev2({e:'div',i:le.i});return}if(performance.now()<le.tr||le.foi)return;const d=Math.abs(lY()-le.c)/(le.h/2),r=d<.42?2:d<=1.04?1:0;ev2({e:'bip',i:le.i,r});if(r){le.foi=performance.now();le.y=lY();som(2350,0,.12)}else{le.tr=performance.now()+1000;som(210,0,.16);som(160,.15,.2)}pintaL()});
+$('leX').addEventListener('pointerdown',e=>{e.preventDefault();if(le)ev2({e:'sair',i:le.i})});
 function recebe(d){fala=performance.now();if(!d)return;
  if(d.fora){fim=true;solta();return tela('Controle desligado',d.fora===2?'Outro celular assumiu o controle.':'O controle foi desligado no PC.',[['Conectar de novo',()=>{fim=false;tent=0;liga()}]])}
  if(d.b){try{navigator.vibrate?.(d.b)}catch(e){}$('luz').className='';void $('luz').offsetWidth;$('luz').className='v';return}
  if(!('m'in d))return;
  $('gn').textContent=d.g;$('gu').classList.toggle('on',d.s===1);$('gd').classList.toggle('on',d.s===-1);
  $('ac').hidden=!d.a;$('ac').textContent=d.a||'';$('ro').hidden=!d.r;
- if(d.p)tela('Escolha uma melhoria','Vale até o fim do turno.',d.p.map((t,i)=>[t,()=>ev('p'+i)]));
+ leitor(d.l);if(d.p)tela(d.q?d.q[0]:'Escolha uma melhoria',d.q?d.q[1]:'Vale até o fim do turno.',d.p.map((t,i)=>[t,()=>ev('p'+i)]));
  else if(d.m)tela(d.m[0],d.m[1],[[d.m[2],()=>ev('go')]]);else some()}
 /* ===== Comandos ===== */
 let vx=null,id=null,ang=0;const zo=$('zona');
@@ -99,7 +116,7 @@ stops.push(()=>{id=vx=null;inp.x=0;muda()});
 zo.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;vx=e.clientX;try{zo.setPointerCapture(id)}catch(x){}e.preventDefault()});
 zo.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const R=70;let d=(e.clientX-vx)/R;if(Math.abs(d)>1){vx+=(Math.abs(d)-1)*Math.sign(d)*R;d=Math.sign(d)}inp.x=Math.abs(d)<.07?0:d;muda()});
 for(const k of['pointerup','pointercancel','lostpointercapture'])zo.addEventListener(k,e=>{if(e.pointerId===id){id=vx=null;inp.x=0;manda()}});
-(function gira(){requestAnimationFrame(gira);ang+=(inp.x-ang)*.35;$('vg').setAttribute('transform',`rotate(${(ang*140).toFixed(1)})`)})();
+(function gira(){requestAnimationFrame(gira);ang+=(inp.x-ang)*.35;$('vg').setAttribute('transform',`rotate(${(ang*140).toFixed(1)})`);if(le){if(le.f==='mira')$('leL').style.top=(le.foi?le.y:lY())*100+'%';pintaL()}})();
 // dois botões vizinhos; dá para escorregar o dedo de um para o outro
 function par(el,a,b,campo){let q=null;const mv=e=>{if(e.pointerId!==q)return;const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),d=(x,y,r)=>Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2),v=d(e.clientX,e.clientY,A)<d(e.clientX,e.clientY,B)?-1:1;a.classList.toggle('p',v<0);b.classList.toggle('p',v>0);if(inp[campo]!==v){inp[campo]=v;manda()}},
  up=()=>{q=null;a.classList.remove('p');b.classList.remove('p');if(inp[campo]){inp[campo]=0;manda()}};stops.push(up);

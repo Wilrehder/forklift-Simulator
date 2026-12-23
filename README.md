@@ -33,6 +33,10 @@ Quem fecha a fase 4 libera o modo Sem fim.
 
 No celular, o volante e os pedais aparecem na tela.
 
+### Missões da Ranqueada
+
+A cada 2 ou 3 carretas, o líder da expedição oferece duas missões e você escolhe uma: **Inventário** (ler etiquetas com o coletor, no tempo do laser) ou **Descarga** (guardar no estoque o que chegou).
+
 ### Celular como controle
 
 No PC, clique em **Usar o celular como controle** e aponte a câmera do celular para o QR code. Os dois precisam estar no mesmo Wi-Fi.
