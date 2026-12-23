@@ -33,6 +33,10 @@ Quem fecha a fase 4 libera o modo Sem fim.
 
 No celular, o volante e os pedais aparecem na tela.
 
+### Celular como controle
+
+No PC, clique em **Usar o celular como controle** e aponte a câmera do celular para o QR code. Os dois precisam estar no mesmo Wi-Fi.
+
 ## Como é feito
 
-Um único arquivo, `index.html`, com motor WebGL2 próprio e som gerado no navegador. O progresso fica salvo no aparelho de cada jogador.
+O jogo é um único arquivo, `index.html`, com motor WebGL2 próprio e som gerado no navegador. O `controle.html` é a página que abre no celular; a conexão usa [PeerJS](https://peerjs.com) (WebRTC). O progresso fica salvo no aparelho de cada jogador.
