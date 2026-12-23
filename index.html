@@ -171,7 +171,7 @@ body.tec #ctl{justify-content:flex-end}body.tec #vol,body.tec #joy,body.tec #ped
   <div id="tb" hidden></div>
   <div id="os" hidden></div>
   <div id="eqs" hidden><span>Sair com</span><div class="sg" id="sE"></div></div>
-  <div id="cfg" hidden><span>Controle</span><div class="sg" id="sC"></div><span>Câmera</span><div class="sg" id="sK"></div></div>
+  <div id="cfg" hidden><span>Controle</span><div class="sg" id="sC"></div><span>Câmera</span><div class="sg" id="sK"></div><span>Câmera na ré</span><div class="sg" id="sR"></div></div>
   <div id="fs"></div>
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina. No Turno: 1 e 2 filtram a carreta, E aceita o urgente, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
@@ -525,14 +525,14 @@ let pts=0,seq=0,dr=0,drT=0,drP=0,fina=0,finaT=0,tIt=0,jT=0,cont={e:0,m:0,b:0},rp
 let eq=0,troca=0,trocaP=0,ofiT=0,abre=1,eq0=save.eq?1:0;   // equipamento montado: 0 garfo, 1 clamp
 const serve=p=>!!p.bob===!!eq,H3=()=>BH;
 let lDir=0,lT=0,lF0=0,lTo=null,lFloor=0,inst=0,quedas=[];   // garfo e carga instável
-let ph=0,F,pals=[],cones=[],car=null,st='menu',time=0,dmg=0,trZ=0,trV=0,dk=0,cur=null,order=[],near=[],stN=[],dyn=[],par=60,nOrd=0,hitT=0,shake=0,msg='',msgT=0,cam=0,orb=0,orbV=0,wob=0,wobV=0,sway=0,done=0,delivered=0,seen=0;
+let reU=0,reD=0,reP=0,reA=0,reK=0,reC=0,reT=0,ph=0,F,pals=[],cones=[],car=null,st='menu',time=0,dmg=0,trZ=0,trV=0,dk=0,cur=null,order=[],near=[],stN=[],dyn=[],par=60,nOrd=0,hitT=0,shake=0,msg='',msgT=0,cam=0,orb=0,orbV=0,wob=0,wobV=0,sway=0,done=0,delivered=0,seen=0;
 const inp={x:0,y:0,l:0},key={};
 /* ===== Modo Turno: duas carretas, relógio, imprevistos e melhorias ===== */
 let volt=0,drX=0,drZ=0,drH=0,ajuda=0,fase=null,nf=0,metaT=0,turno=0,TR=[],fc=0,relo=0,fech=0,perd=0,entr=0,repo=[],orfa=[null,null],bo,tem={},levou=0,drQ=0,drU=null,evT=0,evU='',ev=null,blq=-1,pocas=[],escu=0,npc=null,gps=0,gpsU=0,sug=null,perkT=0,drC=0,bipe=0;
 const bo0=()=>({v:1,l:1,o:1,s:1,p:1,h:0,r:1,x:3,d:1,b:0,bt:0}),ab=i=>turno?TR[i].s==='on':i===dk&&trZ<=.02;bo=bo0();
 /* 8 vagas na carreta: 4 de cada lado, cada uma alcançada pela plataforma daquele lado */
 const slots=()=>{const o=[];for(const s of[-1,1])for(let k=0;k<4;k++)o.push([TX[dk]+s*.66,ZC-3.45+k*2.300,s]);return o};
-function load(i){turno=0;bo=bo0();ev=null;blq=-1;pocas=[];npc=null;escu=0;perkT=0;estoque(0);ph=i;const f=FASES[i],R=Math.random,pk=a=>a[R()*a.length|0];F={x:-3.4,z:20.500,h:PI,v:0,s:0,fh:.055,roll:0,pit:0,sl:0};pts=seq=dr=drT=drP=fina=finaT=tIt=jT=canta=tb=bomba=posD=0;eq=eq0;troca=trocaP=ofiT=0;abre=1;cont={e:0,m:0,b:0};skN=skU=0;fum=[];car=cur=null;aim=null;latch=lDir=inst=0;lTo=null;quedas=[];time=dmg=0;trZ=34;trV=0;st='play';vgE=null;done=delivered=0;msgT=0;orb=0;wob=wobV=0;
+function load(i){turno=0;reU=reD=reP=reA=reK=reC=reT=0;bo=bo0();ev=null;blq=-1;pocas=[];npc=null;escu=0;perkT=0;estoque(0);ph=i;const f=FASES[i],R=Math.random,pk=a=>a[R()*a.length|0];F={x:-3.4,z:20.500,h:PI,v:0,s:0,fh:.055,roll:0,pit:0,sl:0};pts=seq=dr=drT=drP=fina=finaT=tIt=jT=canta=tb=bomba=posD=0;eq=eq0;troca=trocaP=ofiT=0;abre=1;cont={e:0,m:0,b:0};skN=skU=0;fum=[];car=cur=null;aim=null;latch=lDir=inst=0;lTo=null;quedas=[];time=dmg=0;trZ=34;trV=0;st='play';vgE=null;done=delivered=0;msgT=0;orb=0;wob=wobV=0;
  dk=R()*2|0;nOrd=1000+(R()*9000|0);order=[];const used={};let g=0;
  const tot=f.pal+f.bob,alt=Array.from({length:120},()=>1+(R()*3|0)),tp=Array.from({length:120},(_,i)=>i<60?4+(R()*2|0):R()*4|0);
  while(order.length<tot&&g++<999){const n=order.length,b=n>=f.pal,L=b?f.rb:f.rp,ru=L[(b?n-f.pal:n)%L.length],pos=1+(R()*NP*2|0),i=ru*20+pos-1,nv=1+(R()*f.niv|0);if(used[i])continue;used[i]=1;alt[i]=nv;order.push({...end(ru,pos,nv),t:tp[i],c:1,h:0,k:dk})}
@@ -635,6 +635,11 @@ function step(dt){
  const kx=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0),ky=(key.w||key.arrowup?1:0)-(key.s||key.arrowdown?1:0),kl=(key.r?1:0)-(key.f?1:0);
  let jx=clamp(inp.x+kx,-1,1),jy=clamp(inp.y+ky,-1,1);const jl=clamp((inp.l||inp.lp||0)+kl,-1,1),on=st==='play';
  inp.lp=0;op.jy=jy;
+ // ré longa
+ {const pode=on&&save.re!==0&&cam!==2&&troca<=0;if(!pode||jy>.1){reD=reP=0;reA=0}else if(abs(F.v)<.4){if((reP+=dt)>RE.para){reD=0;reA=0}}else{reP=0;if(F.v<-.8&&jy<-.1)reD-=F.v*dt}
+  if(pode&&!reA&&reD>RE.m&&!sobre()&&!near.some(p=>p!==car&&forkIn(p))){reA=1;if((save.rv|0)<3){save.rv=(save.rv|0)+1;grava();say('Vista de ré. Aperte Frente para voltar',2.600)}}
+  reP=reA||reD?reP:0;const u=clamp(reU+(reA?dt/.6:-dt/.4),0,1);reU=u;reK=u*u*(3-2*u);jx*=cos(PI*reK);
+  if(car){const d=abs(F.v)*dt;reT+=d;if(reK>.5)reC+=d}}
  // oficina: parou na vaga, os mecânicos trocam o equipamento
  {const d=hypot(F.x-OFI.x,F.z-OFI.z),dentro=on&&d<1.150;if(!dentro)trocaP=0;
   if(troca>0){jx=jy=0;F.v=damp(F.v,0,14,dt);const a=troca;troca-=dt*bo.o;if(a>.9&&troca<=.9){eq=1-eq;eq0=save.eq=eq;grava();F.fh=.055;abre=1;hud.k='';nextCur()}if((a*5|0)!==(troca*5|0))sfx('chave');if(troca<=0){trocaP=1;latch=1;sfx('ok');pop(0,EQ[eq]+' instalado')}}
@@ -647,8 +652,8 @@ function step(dt){
  // direção: rodas de trás esterçam, o eixo da frente segue reto
  const v0=F.v;if(jy<.1)latch=0;if(latch)jy=0;aim=on&&dr<.35?findAim():null;tIt+=on?dt:0;
  const tight=car?naRack(car.x,car.z)||sobre():near.some(forkIn);if(tight)jx*=.25;else if(aim&&aim.rem<1.3&&jy>0)jx*=.4;
- {const reto=on&&jy>.9&&!aim&&!tight&&abs(jx)<.6&&F.v>(car?3.200:4);peT=reto?peT+dt:0;tb=clamp(tb+(reto?peT>.35||tb?dt/1.5:0:-dt*(jy>.5?.45:3)),0,1)}   // embalo: só com o pé embaixo e quase reto
- const vm=bo.v*(car&&turno?EST[est].v:1)*((car?4:5)+tb*(car?2.200:3))*(1-.3*abs(jx)*(1-dr))*(1-.16*dr);let tv=on?jy*(jy<0?.75:1)*vm:0;
+ {const reto=on&&jy>.9&&!aim&&!tight&&abs(jx)<.6&&F.v>(car?3.200:4)||on&&reK>.9&&jy<-.9&&!tight&&abs(jx)<.6&&F.v<-(car?3.200:4);peT=reto?peT+dt:0;tb=clamp(tb+(reto?peT>.35||tb?dt/1.5:0:-dt*(jy>.5||reK>.9&&jy<-.5?.45:3)),0,1)}   // embalo: só com o pé embaixo e quase reto
+ const vm=bo.v*(car&&turno?EST[est].v:1)*((car?4:5)+tb*(car?2.200:3))*(1-.3*abs(jx)*(1-dr))*(1-.16*dr);let tv=on?jy*(jy<0?lerp(.75,1,reK):1)*vm:0;
  if(aim&&tv>0){let c=aim.rem<.02?0:aim.slot?.9+aim.rem*3.500:.6+aim.rem*2.7;                       // chegada macia
   const alto=F.fh-aim.y;if(aim.slot?alto>.3:abs(alto)>.07&&!near.some(forkIn))c=min(c,max(aim.slot?0:-.8,(aim.rem-(aim.slot?aim.E:1.35))*3));   // espera o jogador acertar o nível
   if(!aim.slot&&(abs(aim.e)>.25||abs(aim.a)>.2))c=min(c,max(-.7,(aim.rem-aim.E)*3));
@@ -706,7 +711,7 @@ function step(dt){
     else if(pen({...F,fh:nf})<=pen(F)+1e-5)F.fh=nf}
    else{const p=l>0&&near.find(p=>forkIn(p)&&nf>p.y+.13);
     if(p){const[lx,lz]=loc(F,p.x,p.z);if(p.c!==1||p.on){lTo=null;if(msgT<=0)say(p.on?'Este já está entregue':'Este não é da ordem',1.4)}else if(lz>1.4){lTo=null;if(msgT<=0)say('Avance mais um pouco',1.2)}
-     else{car=cur=p;p.on=0;if(turno)aceita(p);p.l0=dmg;drC=0;p.lx=lx;p.lz=lz;p.dh=wrap(p.h-F.h);F.fh=p.y+.13;wobV+=.25;latch=1;F.v=min(F.v,0);sfx('pick')}}
+     else{car=cur=p;p.on=0;if(turno)aceita(p);p.l0=dmg;reC=reT=0;drC=0;p.lx=lx;p.lz=lz;p.dh=wrap(p.h-F.h);F.fh=p.y+.13;wobV+=.25;latch=1;F.v=min(F.v,0);sfx('pick')}}
     else if(pen({...F,fh:nf})<=pen(F)+1e-5)F.fh=nf}
    if(F.fh===f0&&!d)lTo=null;sway=min(1,abs(F.fh-f0)/dt);if(F.fh>f0+1e-4)bombaT=.32}}
  bombaT-=dt;bomba=damp(bomba,on&&bombaT>0?(car?1:.85):0,bombaT>0?11:4.500,dt);
@@ -778,10 +783,10 @@ function parte(i,ok){const t=TR[i];t.s='out';t.v=0;t.ok=ok;for(const p of t.o){p
  if(!car&&!cur)nextCur()}
 const solta1=p=>{const c=end(p.rua,p.pos,p.niv);p.urg=0;if(hypot(p.x-c.x,p.z-c.z)>.1||abs(p.y-c.y)>.05)guarda(p,0);else p.c=0};
 function guarda(p,sumiu){p.c=2;p.on=0;p.urg=0;p.alvo=null;if(sumiu)p.x=999;repo.push(p)}
-function entrega(p){const t=TR[p.k],m=mult(),b=200+10*round(20*clamp(1.8-tIt/28,0,1)),lim=dmg===p.l0,u=p.urg,sr=!gpsU,dx=min(5,round(drC/60));vgE=null;tIt=0;seq++;entr++;sfx('ok');
+function entrega(p){const t=TR[p.k],m=mult(),b=200+10*round(20*clamp(1.8-tIt/28,0,1)),lim=dmg===p.l0,u=p.urg,sr=!gpsU,dx=min(5,round(drC/60)),rs=reT>8&&reC>reT*.5;vgE=null;tIt=0;seq++;entr++;sfx('ok');
  p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];
- const s=round((fase.ent+bo.h+(lim?TU.limpa:0)+dx)*max(.3,1-(fase.nc?.03:.075)*fech)+(u>2?18:u?10:0));relo+=s;drC=gps=drQ=0;gpsU=0;sug=null;
- ponto(round(b*m*EST[est].pg*(t.tipo===1?1.5:1)*(u||1)*(sr?1.2:1)/10)*10,(u?'Urgente':dx>1?'Entrega com estilo':lim?'Entrega limpa':'Entrega')+(m>1?' x'+String(m).replace('.',','):'')+(sr?' · sem rota':'')+' · +'+s+' s','e');
+ const s=round((fase.ent+bo.h+(lim?TU.limpa:0)+dx+(rs?3:0))*max(.3,1-(fase.nc?.03:.075)*fech)+(u>2?18:u?10:0));relo+=s;drC=gps=drQ=0;gpsU=0;sug=null;
+ ponto(round(b*m*EST[est].pg*(t.tipo===1?1.5:1)*(u||1)*(sr?1.2:1)/10)*10,(u?'Urgente':rs?'Ré segura':dx>1?'Entrega com estilo':lim?'Entrega limpa':'Entrega')+(m>1?' x'+String(m).replace('.',','):'')+(sr?' · sem rota':'')+' · +'+s+' s','e');
  if(ev?.t==='urg'&&ev.p===p)ev=null;p.urg=0;if(t.o.every(q=>q.on||q===p))say('Última desta carreta! Dê ré para liberar',2.4)}
 /* imprevistos */
 const EVS={
@@ -912,18 +917,22 @@ function camera(dt){
  orb+=orbV*dt;orbV=damp(orbV,0,6,dt);if(!drag&&abs(f.v)>.6&&cam===0)orb=damp(orb,0,1.1,dt);
  if(st==='order'){e=[TX[dk]-9,6.500,ZI-5];t=[TX[dk],-.6,ZI+6];off=port?.62:.1;camP=null}
  else if(st==='menu'){const a=performance.now()/9000;const[ox,oz]=wld(f,0,-.6);e=[ox+sin(a)*4,2.300,oz+cos(a)*4];t=[ox,1.4,oz];off=port?.6:.1;camP=null}
- else if(cam===3){camH+=wrap(f.h-camH)*(1-Math.exp(-9*dt));if(camP===null)camH=f.h;const g={...f,h:camH+orb},a=wld(g,-2.250,-1.550),b=wld(g,.12,-.28);e=[clamp(a[0],-33,33),1.950+f.fh*.12,max(a[1],ZN+.3)];t=[b[0],1.16+f.fh*.2,b[1]];fov=port?68:52;off=port?.17:.05;camP=undefined;if(shake>.003)e[1]+=(Math.random()-.5)*shake}
+ else if(cam===3){camH+=wrap(f.h-camH)*(1-Math.exp(-9*dt));if(camP===null)camH=f.h;const g={...f,h:camH+orb},a=wld(g,lerp(-2.250,-1.750,reK),lerp(-1.550,.75,reK)),b=wld(g,lerp(.12,-.35,reK),lerp(-.28,-3.600,reK));e=[clamp(a[0],-33,33),1.950+f.fh*.12*(1-reK)+reK*.75,max(a[1],ZN+.3)];t=[b[0],1.16+f.fh*.2*(1-reK)-reK*.3,b[1]];fov=port?68:52;off=port?.17:.05;camP=undefined;if(shake>.003)e[1]+=(Math.random()-.5)*shake}
  else if(cam===1){ // o operador acompanha o garfo com os olhos: sobe o garfo, a cabeça levanta e se inclina para o lado
   const hy=max(f.fh,aim&&aim.p&&aim.rem<3?aim.p.y+.055:0),k=clamp((hy-.55)/.75,0,1);olho=damp(olho,k*k*(3-2*k),6,dt);olhoY=damp(olhoY,hy,6,dt);
-  const y=1.93+olho*OLHO.y,[x,z]=wld(f,olho*OLHO.x,-1.02+olho*OLHO.z);e=[x,y,z];const L=wld(f,sin(orb)*-4,4*cos(orb)-.6),A=wld(f,0,1.2);t=[lerp(L[0],A[0],olho),lerp(y-1.45+f.fh*.4,olhoY+OLHO.a,olho),lerp(L[1],A[1],olho)];fov=(port?82:64)+olho*(port?0:8);off=lerp(port?.3:.1,port?.12:.02,olho);camP=null}
+  const ob=orb+PI*reK,y=1.93+olho*OLHO.y+reK*RO.y,[x,z]=wld(f,olho*OLHO.x+reK*RO.x,-1.02+olho*OLHO.z+reK*RO.z);e=[x,y,z];const L=wld(f,sin(ob)*-4,4*cos(ob)-.6),A=wld(f,0,1.2);t=[lerp(L[0],A[0],olho),lerp(y-1.45+reK*RO.t+f.fh*.4*(1-reK),olhoY+OLHO.a,olho),lerp(L[1],A[1],olho)];fov=(port?82:64)+olho*(port?0:8);off=lerp(port?.3:.1,port?.12:.02,olho);camP=null}
  else{const lado=cam===2;camH+=wrap(f.h-(f.sl||0)*.75-camH)*(1-Math.exp(-3.200*dt));if(!camP&&camP!==undefined||!camP)camH=f.h;
   // atrás, alta e centralizada; olha à frente, abre com a velocidade e fecha um pouco no encaixe
   camZ=damp(camZ,(aim&&aim.rem<2.5?.86:1)+min(1,abs(f.v)/8)*.24,2,dt);
-  const D=lado?4.600:(port?10.500:9)*camZ,a=camH+orb+(lado?PI/2+.35:0),y=lado?1.600+f.fh*.7:(port?8.200:6.400)*camZ+f.fh*.3,[tx,tz]=lado?wld(f,0,.9):[f.x-sin(f.h)*.5+sin(camH)*(port?2.700:3.2),f.z-cos(f.h)*.5+cos(camH)*(port?2.700:3.2)];
+  const D=lado?4.600:(port?10.500:9)*camZ,cv0=camH+(lado?0:PI*reK),a=cv0+orb+(lado?PI/2+.35:0),y=lado?1.600+f.fh*.7:(port?8.200:6.400)*camZ+f.fh*.3,[tx,tz]=lado?wld(f,0,.9):[f.x-sin(f.h)*.5+sin(cv0)*(port?2.700:3.2),f.z-cos(f.h)*.5+cos(cv0)*(port?2.700:3.2)];
   t=[tx,lado?.7+f.fh*.75:.6+f.fh*.3,tz];e=[t[0]-sin(a)*D,y,t[2]-cos(a)*D];if(f.z<ZP+1){e[0]=clamp(e[0],-32.9,32.9);e[2]=max(e[2],ZN+.4)}
   if(camP){camP=camP.map((v,i)=>damp(v,e[i],9,dt));camT=camT.map((v,i)=>damp(v,t[i],14,dt))}else{camP=e;camT=t}e=camP;t=camT}
  if(shake>.003)e=[e[0]+(Math.random()-.5)*shake,e[1]+(Math.random()-.5)*shake,e[2]];
  return{e,t,fov:fov*PI/180,off}}
+/* ré longa: depois de RE.m metros de ré a câmera dá a volta e a traseira vira a frente. reK vai de 0 (normal) a 1 (virada);
+   a direção acompanha com cos(π·reK), então arrastar para a direita sempre leva para a direita da tela, sem tranco no meio da volta */
+const RO={x:.0,y:0,z:0,t:.35};   // olhar para trás na visão do operador
+const RE={m:5,para:1.2};
 let camY=PI,olho=0,olhoY=0;const OLHO={x:.0,y:0,z:0,a:.45};
 let list=[],xray=-1,xrN=0,VPc=null;const vis=(x,y,z,r)=>{const m=VPc,w=m[3]*x+m[7]*y+m[11]*z+m[15],a=m[0]*x+m[4]*y+m[8]*z+m[12],b=m[1]*x+m[5]*y+m[9]*z+m[13];return w>-r&&abs(a)<w+r*3&&abs(b)<w+r*3};const put=(m,M,tint)=>list.push([m,M,tint]);
 function scene(now){list=[];xray=-1;const f=F,B=mul(T(f.x,st==='pause'?0:sin(now*.075)*.0035+.0035,f.z),mul(RY(f.h),mul(RZm(f.roll),RX(f.pit))));put(world,I4());put(fundo,I4());
@@ -934,7 +943,7 @@ function scene(now){list=[];xray=-1;const f=F,B=mul(T(f.x,st==='pause'?0:sin(now
  const ti=mul(B,mul(T(0,.3,.33),mul(RX(car?-.035:0),T(0,-.3,-.33))));pf(flMast,ti);const up=max(0,f.fh-1);pf(flMast2,mul(ti,T(0,up,0)));{const tr=troca>0?1-abs(troca-.9)/1:0,s=clamp(tr,0,1),MF=mul(ti,T(0,f.fh-s*.0,s*.75)),desenha=(q,M,ab)=>{if(q){pf(flCl,M);for(const[m,k]of[[flCE,1],[flCD,-1]])pf(m,mul(M,mul(T(k*.36,.5,.55),RY(k*(ab*.2)))))}else pf(flFork,M)};desenha(eq,MF,abre);
   const X=T(OFI.x+2.900,.02,15.200);desenha(1-eq,mul(X,T(0,0,-.3)),.4);
   if(troca>0&&Math.random()<.5){const p=tp(MF,[(Math.random()-.5)*.7,.4,.45]);fum.push({x:p[0],y:p[1],z:p[2],l:.35,r:.05})}}
- const cc=[f.x+sin(camH)*5,f.z+cos(camH)*5];for(const p of pals){if(p!==car&&st!=='order'&&hypot(p.x-cc[0],p.z-cc[1])>18&&!vis(p.x,p.y+.6,p.z,1.1))continue;let M;if(p===car)M=mul(ti,mul(T(p.lx,f.fh-.13,p.lz),mul(RY(p.dh),RZm(wob))));else M=mul(T(p.x,p.y,p.z),RY(p.h));put(palM[p.t],M,p===car?[9,0,0,0]:0)}
+ const cy=cam===2||st!=='play'&&st!=='leave'?camH:camY,cc=[f.x+sin(cy)*5,f.z+cos(cy)*5];for(const p of pals){if(p!==car&&st!=='order'&&hypot(p.x-cc[0],p.z-cc[1])>18&&!vis(p.x,p.y+.6,p.z,1.1))continue;let M;if(p===car)M=mul(ti,mul(T(p.lx,f.fh-.13,p.lz),mul(RY(p.dh),RZm(wob))));else M=mul(T(p.x,p.y,p.z),RY(p.h));put(palM[p.t],M,p===car?[9,0,0,0]:0)}
  for(const q of quedas){const g=min(1,q.l/.5),c=q.k?.55:0;put(q.m,mul(T(q.x,q.y+(q.k?sin(q.a)*.05:.02),q.z),mul(RY(q.h),mul(mul(T(0,c,0),mul(RX(q.a),T(0,-c,0))),[g,0,0,0,0,g,0,0,0,0,g,0,0,0,0,1]))),[9,0,0,0])}
  if(turno)TR.forEach((t,i)=>put(sider,T(TX[i],GR,ZC+t.z)));else put(sider,T(TX[dk],GR,ZC+trZ));
  if(blq>=0)put(barrM,T(AX[blq],0,R1+1.2));
@@ -956,7 +965,7 @@ function scene(now){list=[];xray=-1;const f=F,B=mul(T(f.x,st==='pause'?0:sin(now
 function draw(now,dt){
  if(st!=='pause')anima(min(dt||.016,.05));
  size();const{e,t,fov,off}=camera(dt),yaw=(camY=Math.atan2(t[0]-e[0],t[2]-e[2])),asp=W/H,V=look(e,t),k=1/tan(fov/2),n=.12,fr=160,P=[k/asp,0,0,0,0,k,0,0,0,-off,(fr+n)/(n-fr),-1,0,0,2*fr*n/(n-fr),0],VP=VPc=mul(P,V),nS=scene(now);
- const R=18,c=[F.x+sin(camH)*5,0,F.z+cos(camH)*5],tx=2*R/SM,LV0=look(LD,[0,0,0]),cl=tp(LV0,c);cl[0]=round(cl[0]/tx)*tx;cl[1]=round(cl[1]/tx)*tx;
+ const R=18,cy=cam===2||st!=='play'&&st!=='leave'?camH:camY,c=[F.x+sin(cy)*5,0,F.z+cos(cy)*5],tx=2*R/SM,LV0=look(LD,[0,0,0]),cl=tp(LV0,c);cl[0]=round(cl[0]/tx)*tx;cl[1]=round(cl[1]/tx)*tx;
  const S=mul([1/R,0,0,0,0,1/R,0,0,0,0,-1/40,0,-cl[0]/R,-cl[1]/R,cl[2]/40,1],LV0);
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dep.p);gl.uniformMatrix4fv(dep.u.S,false,S);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
  for(let i=0;i<nS;i++){const[m,M]=list[i];gl.uniformMatrix4fv(dep.u.M,false,M);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n)}
@@ -980,7 +989,7 @@ function hud(){const g=guide(),it=car||cur,fz=turno&&fase.nc;set('nP',fz?feitas(
   const of=destino()===OFI;$('tI').hidden=turno&&!it;$('tI').src=FOTO[(it||order[0]||pals[0]).t];set('tA',turno&&!it?(vaiOfi()?'Oficina':'Escolha'):of?'Oficina':car||!it?'Vaga '+(dk+1):it.a);set('tN',turno&&!it?(vaiOfi()?'Só resta carga de '+EQ[1-eq].toLowerCase():'Toque para ver as cargas'):of?'Trocar para '+EQ[1-eq].toLowerCase():it?car?(it.urg>0?'Urgente, vaga '+(it.k+1):'Levar à carreta'):PROD[it.t]+', nível '+it.niv:'Ordem completa')}
  if(turno)hudT();
  if(tick++%4===0){rt0=st!=='play'?null:turno?(guiado()?rotaT():null):it?rota(destino()):null;$('dir').style.visibility=rt0||turno?'':'hidden';$('arr').style.display=rt0?'':'none';$('dT').style.display=rt0?'none':''}
- if(rt0){const q=along(rt0.q,min(4,rt0.d-.05));if(q)$('arr').setAttribute('transform',`rotate(${(-wrap(Math.atan2(q[0]-F.x,q[1]-F.z)-F.h)*180/PI).toFixed(0)} 14 14)`)}
+ if(rt0){const q=along(rt0.q,min(4,rt0.d-.05));if(q)$('arr').setAttribute('transform',`rotate(${(-wrap(Math.atan2(q[0]-F.x,q[1]-F.z)-F.h-PI*reK)*180/PI).toFixed(0)} 14 14)`)}
  const y=F.fh-(car?.4:.055);set('gn',String(1+H3().reduce((b,v,i)=>abs(v-y)<abs(H3()[b]-y)?i:b,0)));$('gu').className=(g.g>0?'on ':'')+(lDir>0?'p':'');$('gd').className=(g.g<0?'on ':'')+(lDir<0?'p':'');
  $('vg').setAttribute('transform',`rotate(${giro.toFixed(0)})`)}
 $('task').onclick=e=>{const d=$('dir').getBoundingClientRect();if(turno&&e.clientX>d.left-8&&e.clientX<d.right+8)return pedeRota();$('th').hidden=!$('th').hidden};
@@ -1043,7 +1052,7 @@ function frame(now){requestAnimationFrame(frame);if(manual)return;const dt=min(.
  if(st==='play'||st==='leave'||st==='order'){acc+=dt;let n=0;while(acc>1/60&&n++<6){const v=F.v;step(1/60);F.d=(F.d||0)+v/60;acc-=1/60}if(n>=6)acc=0;if(st==='play'||st==='leave')hud()}
  if(st==='tuto')passoTutor(dt);
  if(st!=='pause'){slow=lerp(slow,dt,.03);if(slow>.03&&q>.55&&now>4000){q*=.85;slow=.016}draw(now,dt)}hum(dt)}
-function start(d){controle(save.ctl?1:0);seg('sC',['Volante','Direcional'],save.ctl?1:0,controle);seg('sK',['Atrás','Cabine','Operador','Garfo'],0,i=>{cam=[0,3,1,2][i];camP=null;orb=0});load(sel);st='menu';trZ=0;docks();if(d&&d.ph>=0){sel=clamp(d.ph|0,0,FASES.length-1)}inicio();menu(true);requestAnimationFrame(frame)}
+function start(d){controle(save.ctl?1:0);seg('sC',['Volante','Direcional'],save.ctl?1:0,controle);seg('sR',['Vira','Não vira'],save.re===0?1:0,i=>{save.re=i?0:1;grava()});seg('sK',['Atrás','Cabine','Operador','Garfo'],0,i=>{cam=[0,3,1,2][i];camP=null;orb=0});load(sel);st='menu';trZ=0;docks();if(d&&d.ph>=0){sel=clamp(d.ph|0,0,FASES.length-1)}inicio();menu(true);requestAnimationFrame(frame)}
 LOGO.onload=()=>{arte();fotos();hud.k='';if(st==='order')ordem()};LOGO.src=$('lg').src;
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({ph:st==='menu'?sel:ph}));hot?.ready?hot.ready(start):start(hot?.data);
 </script>
