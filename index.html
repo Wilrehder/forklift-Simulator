@@ -605,7 +605,7 @@ const beamM=new Mesh(b=>{for(const s of[-1,1])b.box(s*.25,.02,3,.035,.01,2.600,0
 /* ===== Estado ===== */
 let save={};try{save=JSON.parse(localStorage.getItem('patio-carga')||'{}')}catch(e){}
 // fases novas: zera o progresso antigo e devolve o dinheiro gasto em estoques
-delete save.rk;if(save.modo===undefined)save.modo=1;if(save.vf!==2){save.gr=(save.gr|0)+(save.lib?.[1]?1500:0)+(save.lib?.[2]?4000:0);for(const k of['lib','est','fe','fs','nv','fl'])delete save[k];if((save.rt|0)<=1)delete save.rt;save.vf=2}
+delete save.rk;save.modo=2;if(save.vf!==2){save.gr=(save.gr|0)+(save.lib?.[1]?1500:0)+(save.lib?.[2]?4000:0);for(const k of['lib','est','fe','fs','nv','fl'])delete save[k];if((save.rt|0)<=1)delete save.rt;save.vf=2}
 let aim=null,latch=0;
 let pts=0,seq=0,dr=0,drT=0,drP=0,fina=0,finaT=0,tIt=0,jT=0,cont={e:0,m:0,b:0},rpm=0,acelr=0,canta=0,tb=0,peT=0,bomba=0,bombaT=0,posD=0,mira=null;   // pontos, drift e motor
 let kBr=1,eq=0,troca=0,trocaP=0,ofiT=0,abre=1,eq0=save.eq?1:0;   // equipamento montado: 0 garfo, 1 clamp
