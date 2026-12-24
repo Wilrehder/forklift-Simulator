@@ -3,12 +3,13 @@
    Usa o motor do index.html (malhas, sombras, som, volante). Ninguém tem função fixa: estoque -> separação -> carreta.
    No online, quem cria a sala decide cargas, pontos e tempo; cada aparelho move a própria máquina, então ela responde na hora. */
 (()=>{
-const VER=1,X0=500,MX=15,ZE=-9.2,ZS=.5,ZD=8.5,LZC=1.1;
+const VER=2,X0=500,MX=15,ZE=-9.2,ZS=.5,ZD=8.5,LZC=1.1;
 /* ===== Números para ajustar =====
    tempo: segundos da partida; seg2: quando abre a 2ª vaga; prazo: segundos por carreta, base + por carga (encurta até o fim);
+   troca: segundos na oficina para trocar garfo e clamp;
    carga: pontos por carga; cheia: por carga quando a carreta fecha; gorjeta: máximo pelo tempo que sobrou; perde: carreta que vai embora */
-const N={tempo:240,seg2:45,base:26,porCarga:13,aperta:.3,carga:50,cheia:60,gorjeta:120,perde:100,combo:4,confere:.8,estrelas:[2000,4500,8000],vmax:6.3,vcar:5.6,extra:2};
-const TIPOS=[0,1,4,5],EST8=[0,4,1,5,5,1,4,0].map((t,i)=>({t,x:-12.25+i*3.5,z:ZE})),VAGAS=[0,1,2,3,4,5].map(i=>({x:-6.5+i*2.6,z:ZS})),DOCA=[-7.5,7.5],PIL=[[-10.6,-3.6],[10.6,-3.6]];
+const N={tempo:240,seg2:45,base:31,troca:.9,porCarga:13,aperta:.3,carga:50,cheia:60,gorjeta:120,perde:100,combo:4,confere:.8,estrelas:[2000,4500,8000],vmax:6.3,vcar:5.6,extra:2};
+const TIPOS=[0,1,4,5],EST8=[0,4,1,5,5,1,4,0].map((t,i)=>({t,x:-12.25+i*3.5,z:ZE})),VAGAS=[0,1,2,3,4,5].map(i=>({x:-6.5+i*2.6,z:ZS})),DOCA=[-7.5,7.5],PIL=[[-10.6,-3.6],[10.6,-3.6]],OFC=[[-12.7,3.6],[12.7,3.6]];
 const COR=[[0xff8412,'laranja','#ff8412'],[0x2f7de0,'azul','#2f7de0']],CT=[[.05,.62,1],[1,.2,.62]],CTH=['#0d9ff0','#f0359c'];
 const FRASES=['Falta material!','Eu carrego!','Ajuda aqui!'];
 const ale=n=>Math.random()*n|0,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).slice(0,16);
@@ -16,7 +17,7 @@ const ale=n=>Math.random()*n|0,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp
 /* ===== Estado ===== */
 let modo='',eu=0,fase='',J=[],G=null,tela='',acum=0,rodada=0,evN=0,evV=0,evs=[],pausado='',cont=0,contU=0,anteT=0,cams=[null,null],dicas=[],prontos=[false,false],nomes=['Jogador 1','Jogador 2'],sombra=null,tEnv=0;
 const manda=()=>modo!=='conv';                       // só o convidado não decide nada
-const novoJ=i=>({i,x:i?3:-3,z:4.6,h:PI,v:0,s:0,sl:0,dr:0,kx:0,kz:0,kh:0,car:null,ult:null,rod:0,ba:0,vol:0,alvo:null,est:{s:0,c:0,b:0,h:0},fz:{e:0,s:0,c:0},ac:0});
+const novoJ=i=>({i,eq:i,tc:0,tp:0,of:0,av:0,x:i?3:-3,z:4.6,h:PI,v:0,s:0,sl:0,dr:0,kx:0,kz:0,kh:0,car:null,ult:null,rod:0,ba:0,vol:0,alvo:null,est:{s:0,c:0,b:0,h:0},fz:{e:0,s:0,c:0},ac:0});
 const novaC=()=>({s:'off',q:[],d:0,D:1,o:30,w:0});
 function zera(){J=[novoJ(0),novoJ(1)];G={t:N.tempo,p:0,cb:1,ch:0,pe:0,a:VAGAS.map(()=>null),c:[novaC(),novaC()]};evs=[];cams=[null,null];dicas=[];pausado=''}
 function pede(c){const g=1-G.t/N.tempo,n=g<.18?2:g<.5?2+ale(2):3+ale(2);c.q=Array.from({length:n},()=>({t:TIPOS[ale(4)],ok:0}));c.D=c.d=(N.base+N.porCarga*n)*(1-N.aperta*g)*(G.c[1].s==='off'?1:1.2);c.s='vem';c.o=30}
@@ -29,19 +30,28 @@ const alguem=t=>falta(t,0)+falta(t,1);
 /* quantas cargas deste tipo ainda precisam sair do estoque */
 const buscar=t=>alguem(t)-G.a.filter(a=>a&&a.t===t).length-J.filter(p=>p.car&&p.car.t===t).length;
 const olha=(p,x,z,l=.95)=>abs(wrap(Math.atan2(x-p.x,z-p.z)-p.h))<l;
+const serve2=(p,t)=>(t>3?1:0)===p.eq;
+/* cargas que dá para pegar agora: [com o equipamento da máquina, com o outro] */
+function opcoes(p){const n=[0,0];for(const t of TIPOS)if(buscar(t)>0||G.a.some(a=>a&&a.t===t&&alguem(t)))n[serve2(p,t)?0:1]++;return n}
+const precisa=p=>{if(p.car)return false;const n=opcoes(p);return!n[0]&&n[1]>0};
+function oficina(p,dt){const d=OFC.some(o=>hypot(p.x-o[0],p.z-o[1])<1.35);p.av-=dt;if(!d){p.of=p.tp=0;if(p.tc>0)p.tc=0;return}
+ if(p.tc>0){const a=p.tc;p.tc-=dt;if(a>N.troca/2&&p.tc<=N.troca/2){p.eq=1-p.eq;ev('troca',p.i,{n:p.eq})}if(p.tc<=0){p.tc=0;p.of=1}return}
+ if(p.of||abs(p.v)>1.3){p.tp=0;return}if((p.tp+=dt)>.16){if(p.car){if(p.av<=0){p.av=1.8;ev('nao',p.i,{m:'Solte a carga antes de trocar'})}}else{p.tc=N.troca;p.tp=0;ev('chave',p.i)}}}
 function mexe(p){
+ if(p.tc>0)return;
  const[fx,fz]=frente(p);if(p.ult&&hypot(fx-p.ult[0],fz-p.ult[1])>1.45)p.ult=null;
  const livre=(x,z)=>!p.ult||hypot(x-p.ult[0],z-p.ult[1])>.4;
  if(!p.car){let m=null,md=.95;
-  G.a.forEach((a,i)=>{if(!a||a.k<N.confere)return;const v=VAGAS[i],d=hypot(fx-v.x,fz-v.z);if(d<md&&livre(v.x,v.z)&&olha(p,v.x,v.z)){md=d;m={i,v}}});
-  EST8.forEach(v=>{const d=hypot(fx-v.x,fz-v.z);if(d<md&&livre(v.x,v.z)&&olha(p,v.x,v.z)){md=d;m={v,e:1}}});
+  G.a.forEach((a,i)=>{if(!a||a.k<N.confere||!serve2(p,a.t))return;const v=VAGAS[i],d=hypot(fx-v.x,fz-v.z);if(d<md&&livre(v.x,v.z)&&olha(p,v.x,v.z)){md=d;m={i,v}}});
+  EST8.forEach(v=>{const d=hypot(fx-v.x,fz-v.z);if(!serve2(p,v.t))return;if(d<md&&livre(v.x,v.z)&&olha(p,v.x,v.z)){md=d;m={v,e:1}}});
   if(m){p.car=m.e?{t:m.v.t,s:0}:{t:G.a[m.i].t,s:1};if(!m.e)G.a[m.i]=null;p.ult=[m.v.x,m.v.z];p.fz.e++;ev('pega',p.i)}
+  else if(p.av<=0&&(p.jy===undefined||p.jy>.2||p.i!==eu)){const e=[...EST8.map(v=>[v.x,v.z,v.t]),...G.a.map((a,i)=>a&&[VAGAS[i].x,VAGAS[i].z,a.t]).filter(Boolean)].find(([x,z,t])=>!serve2(p,t)&&hypot(fx-x,fz-z)<.95&&olha(p,x,z,.6));if(e){p.av=2.2;ev('nao',p.i,{m:e[2]>3?'Bobina é com clamp':'Pallet é com garfo'})}}
   return}
  const c=p.car;
  // carreta: só o que já passou pela separação
  if(fz>ZD-.9&&cos(p.h)>.45){const k=DOCA.findIndex(x=>abs(fx-x)<4.7);if(k>=0&&G.c[k].s==='on'){const t=G.c[k],n=t.q.length,o=t.q.map((q,i)=>({q,i,x:DOCA[k]+(i-(n-1)/2)*2.1})).filter(o=>!o.q.ok&&o.q.t===c.t).sort((a,b)=>abs(a.x-fx)-abs(b.x-fx))[0];
    if(o&&c.s){o.q.ok=1;p.car=null;p.ult=[fx,fz];p.est.c++;p.fz.c++;G.p+=N.carga*G.cb;ev('carrega',p.i,{d:k,n:N.carga*G.cb});if(t.q.every(q=>q.ok))fecha(k);return}
-   if((p.av=(p.av||0)-1)<=0){p.av=90;ev('nao',p.i,{m:c.s?'Esta carreta não pediu isso':'Passe pela separação antes'})}return}}
+   if(p.av<=0){p.av=1.5;ev('nao',p.i,{m:c.s?'Esta carreta não pediu isso':'Passe pela separação antes'})}return}}
  // separação: recebe o que veio do estoque; o que já foi separado só volta se nenhuma carreta quiser
  if(!c.s||!alguem(c.t)){let m=-1,md=1.05;VAGAS.forEach((v,i)=>{const d=hypot(fx-v.x,fz-v.z);if(!G.a[i]&&d<md&&livre(v.x,v.z)){md=d;m=i}});
   if(m>=0){G.a[m]={t:c.t,k:c.s?9:0};p.car=null;p.ult=[VAGAS[m].x,VAGAS[m].z];if(!c.s)p.est.s++;p.fz.s++;ev('separa',p.i);return}}
@@ -54,16 +64,17 @@ function regras(dt){
   else if(c.s==='vem'){c.o=max(0,c.o-max(1.2,c.o*2.4)*dt);if(c.o<.03){c.o=0;c.s='on';ev('chega',-1,{d:k})}}
   else if(c.s==='on'){c.d-=dt;if(c.d<=0){G.p=max(0,G.p-N.perde);G.pe++;G.cb=1;c.s='sai';c.w=.2;c.f=1;ev('perdeu',-1,{d:k,n:-N.perde})}}
   else if((c.w-=dt)<0){c.o+=(2+c.o*2.2)*dt;if(c.o>30){Object.assign(c,novaC());c.w=1.2}}});
- for(const p of J)mexe(p);
+ for(const p of J){oficina(p,dt);mexe(p)}
  if(G.t<=0){fase='fim';ev('fim',-1);mostraFim()}}
 
 /* ===== Direção: a mesma sensação da Ranqueada, com curva mais fechada e sem mexer no garfo ===== */
 function anda(p,jx,jy,dt){
- const on=fase==='joga'&&!pausado;if(!on)jx=jy=0;
+ const on=fase==='joga'&&!pausado;if(!on||p.tc>0)jx=jy=0;
  const av=abs(p.v),re=jy>.9&&abs(jx)<.6&&p.v>2.4;p.ac=clamp(p.ac+(re?dt:-dt*2.5),0,1);
  let vm=(p.car?N.vcar:N.vmax)+p.ac*N.extra,tv=jy*(jy<0?.72:1)*vm*(1-.24*abs(jx));
  // chegando no alvo, a máquina ajuda: freia e aponta sozinha
  const m=p.alvo=on?mira(p):null;if(m&&jy>.1){const r=max(0,m.d-LZC);tv=min(tv,1.7+r*3.4);if(abs(jx)<.75||jx*-m.a>0)p.h=wrap(p.h+clamp(m.a*(1-Math.exp(-5*dt)),-2.6*dt,2.6*dt))}
+ if(jy>.1&&precisa(p)&&!p.of){const d=min(...OFC.map(o=>hypot(p.x-o[0],p.z-o[1])));if(d<3.4)tv=min(tv,d<.95?0:.7+(d-.9)*2.6)}
  const ac=(jy*p.v<0?17:abs(tv)<av?(jy?9:7):p.v<2?12:8)*dt;p.v+=clamp(tv-p.v,-ac,ac);
  const gr=-jx*(.4+.6*abs(jx))*lerp(2.75,1.9,clamp((av-1)/4,0,1))*(1+.5*p.dr);
  p.s=damp(p.s,clamp(Math.atan(gr*1.35/max(av,.55)),-1.2,1.2),12,dt);
@@ -73,7 +84,7 @@ function anda(p,jx,jy,dt){
  p.rod+=p.v*dt;p.vol=lerp(p.vol,jx,1-Math.exp(-14*dt));p.ba-=dt;bate(p)}
 function mira(p){let b=null;const t=(x,z,k)=>{const d=hypot(x-p.x,z-p.z),a=wrap(Math.atan2(x-p.x,z-p.z)-p.h);if(d>3.6||abs(a)>.62)return;const n=d+abs(a)*2;if(!b||n<b.n)b={n,d,a,x,z,k}};
  const ok=(x,z)=>!p.ult||hypot(x-p.ult[0],z-p.ult[1])>.4;
- if(!p.car){G.a.forEach((a,i)=>a&&a.k>=N.confere&&ok(VAGAS[i].x,VAGAS[i].z)&&t(VAGAS[i].x,VAGAS[i].z));EST8.forEach(v=>ok(v.x,v.z)&&t(v.x,v.z))}
+ if(!p.car){G.a.forEach((a,i)=>a&&a.k>=N.confere&&serve2(p,a.t)&&ok(VAGAS[i].x,VAGAS[i].z)&&t(VAGAS[i].x,VAGAS[i].z));EST8.forEach(v=>serve2(p,v.t)&&ok(v.x,v.z)&&t(v.x,v.z))}
  else{if(!p.car.s||!alguem(p.car.t))VAGAS.forEach((v,i)=>!G.a[i]&&ok(v.x,v.z)&&t(v.x,v.z));
   if(p.car.s)G.c.forEach((c,k)=>{if(c.s==='on')c.q.forEach((q,i)=>!q.ok&&q.t===p.car.t&&t(DOCA[k]+(i-(c.q.length-1)/2)*2.1,ZD+.65))})}
  return b}
@@ -84,6 +95,7 @@ function bate(p){let hit=0;const empurra=(nx,nz,d)=>{p.x+=nx*d;p.z+=nz*d;const v
   if(i<2){if(z<ZE+1.25+r-.62)empurra(0,1,ZE+1.25+r-.62-z);if(z>ZD-.02-r)empurra(0,-1,z-ZD+.02+r)}
   else{const em=DOCA.some((q,k)=>G.c[k].s==='on'&&abs(x-q)<4.9);if(!em&&z>ZD-.1-r)empurra(0,-1,z-ZD+.1+r);if(z<ZE+1)empurra(0,1,ZE+1-z)}
   const alvo=p.alvo;for(const[ox,oz,or]of[...PIL.map(q=>[...q,.42]),...VAGAS.filter((_,k)=>G.a[k]).map(q=>[q.x,q.z,.46])]){if(!p.car&&alvo&&i===0&&hypot(alvo.x-ox,alvo.z-oz)<.1)continue;const d=hypot(x-ox,z-oz)||.01,m=r+or-d;if(m>0)empurra((x-ox)/d,(z-oz)/d,m)}}
+ if(!p.car){const[x,z]=frente(p,1.15);for(const[ox,oz,t]of[...EST8.map(v=>[v.x,v.z,v.t]),...G.a.map((a,i)=>a&&[VAGAS[i].x,VAGAS[i].z,a.t]).filter(Boolean)]){if(serve2(p,t))continue;const d=hypot(x-ox,z-oz)||.01;if(d<.72)empurra((x-ox)/d,(z-oz)/d,.72-d)}}
  if(hit>2.6&&p.ba<=0){p.ba=.5;soa('bump',hit*.35,p.i);if(meu(p.i))p.tr=.16}}
 /* trombada entre as duas máquinas: empurra, gira um pouco e ninguém perde a carga */
 function tromba(a,b,soA){for(const A of bolas(a))for(const B of bolas(b)){const d=hypot(A[0]-B[0],A[1]-B[1])||.01,m=A[2]+B[2]-d;if(m<=0)continue;const nx=(A[0]-B[0])/d,nz=(A[1]-B[1])/d,q=soA?1:.5;
@@ -103,6 +115,8 @@ function toca(e){const M=e.j>=0&&meu(e.j);
  else if(e.k==='chega'){soa('alerta')}
  else if(e.k==='tromba'){soa('bump',1.8);treme2(e.j,90);treme2(1-e.j,90)}
  else if(e.k==='nao'&&M){avisa(e.m,'no',e.j);soa('erro')}
+ else if(e.k==='chave'){if(M)soa('chave')}
+ else if(e.k==='troca'){if(M){avisa(EQ[e.n]+' instalado','ok',e.j);soa('ok')}}
  else if(e.k==='horn'){soa('horn')}
  else if(e.k==='fala'){soa('chama');avisa((M?'Você':nomes[e.j])+': '+FRASES[e.n],'f')}
  else if(e.k==='fim')soa('win')}
@@ -165,14 +179,14 @@ function ouveC(d){vivo=performance.now();if(d.e){if(d.e==='horn')buz(1);else if(
  if(!(d.i>ouvi))return;ouvi=d.i;if(d.r!==rodada||!J[1])return;const p=J[1],f=v=>Number.isFinite(+v)?+v:0;remoto={x:clamp(f(d.x),-MX,MX),z:clamp(f(d.z),ZE,ZD),h:f(d.h),v:clamp(f(d.v),-12,12),s:clamp(f(d.s),-1.3,1.3),sl:f(d.sl),vol:f(d.w),t:performance.now()};p.dr=+d.dr||0}
 /* o que quem criou a sala manda: tudo o que os dois precisam ver */
 function estado(ja){const n=performance.now();if(!sC?.open||!ja&&n-tEnv<48)return;tEnv=n;const r=(v,k=100)=>round(v*k)/k;
- rede({k:'s',i:++ordemS,f:fase,r:rodada,pz:pausado,ct:cont,pr:prontos,nm:nomes,t:r(G?.t||0),p:G?.p,cb:G?.cb,ch:G?.ch,pe:G?.pe,a:G?.a.map(a=>a?[a.t,r(a.k,10)]:0),c:G?.c.map(c=>[c.s,c.q.map(q=>[q.t,q.ok]),r(c.d),r(c.D),r(c.o)]),j:J.map(p=>[r(p.x),r(p.z),r(p.h,1000),r(p.v),r(p.s),r(p.sl),r(p.vol),p.car?[p.car.t,p.car.s]:0,p.est,p.fz,p.ult,r(p.dr)]),e:evs.slice(-10)})}
+ rede({k:'s',i:++ordemS,f:fase,r:rodada,pz:pausado,ct:cont,pr:prontos,nm:nomes,t:r(G?.t||0),p:G?.p,cb:G?.cb,ch:G?.ch,pe:G?.pe,a:G?.a.map(a=>a?[a.t,r(a.k,10)]:0),c:G?.c.map(c=>[c.s,c.q.map(q=>[q.t,q.ok]),r(c.d),r(c.D),r(c.o)]),j:J.map(p=>[r(p.x),r(p.z),r(p.h,1000),r(p.v),r(p.s),r(p.sl),r(p.vol),p.car?[p.car.t,p.car.s]:0,p.est,p.fz,p.ult,r(p.dr),p.eq,r(p.tc),p.of]),e:evs.slice(-10)})}
 function ouveA(d){vivo=performance.now();if(d.k==='cheia'||d.k==='ver'){sErr=d.k==='cheia'?'Essa sala já tem dois jogadores.':'Os dois aparelhos estão com versões diferentes. Feche e abra o jogo nos dois.';const p=sP;sP=sC=null;setTimeout(()=>p?.destroy(),300);return pinta()}
  if(d.k==='tchau'){sErr='Seu colega fechou a sala.';sC=null;try{sP?.destroy()}catch(e){}sP=null;fase='';vai('sala');return}
  if(d.k!=='s'||!(d.i>ordemS))return;ordemS=d.i;
  if(d.r!==rodada){rodada=d.r;zera();evV=0;evV=d.e.length?d.e[0].i-1:0;acorda2()}
  const f0=fase,pz0=pausado,pr0=''+prontos+nomes;fase=d.f;pausado=d.pz;cont=d.ct;prontos=d.pr;nomes=d.nm;
  Object.assign(G,{t:d.t,p:d.p||0,cb:d.cb||1,ch:d.ch||0,pe:d.pe||0});if(d.a)G.a=d.a.map(a=>a?{t:a[0],k:a[1]}:null);if(d.c)G.c=d.c.map(c=>({s:c[0],q:c[1].map(q=>({t:q[0],ok:q[1]})),d:c[2],D:c[3],o:c[4]}));
- d.j.forEach((v,i)=>{const p=J[i];if(!p)return;p.car=v[7]?{t:v[7][0],s:v[7][1]}:null;p.est=v[8];p.fz=v[9];p.ult=v[10];if(i===0){remoto={x:v[0],z:v[1],h:v[2],v:v[3],s:v[4],sl:v[5],vol:v[6],t:performance.now()};p.dr=v[11]}});
+ d.j.forEach((v,i)=>{const p=J[i];if(!p)return;p.car=v[7]?{t:v[7][0],s:v[7][1]}:null;p.est=v[8];p.fz=v[9];p.ult=v[10];p.eq=v[12];p.tc=v[13];p.of=v[14];if(i===0){remoto={x:v[0],z:v[1],h:v[2],v:v[3],s:v[4],sl:v[5],vol:v[6],t:performance.now()};p.dr=v[11]}});
  for(const e of d.e)if(e.i>evV){evV=e.i;toca(e)}
  if(f0!==fase||pz0!==pausado){if(fase==='fim')mostraFim();else if(pausado)vai('pausa');else if(fase==='joga'||fase==='conta')vai('')}else if(pr0!==''+prontos+nomes)pinta()}
 /* a máquina do colega: anda pela última velocidade conhecida e corrige sem tranco */
@@ -216,6 +230,9 @@ const galpao=new Mesh(b=>{const R=sem(11),q=(x0,z0,x1,z1,c,m,y=0)=>b.poly([[x0,y
  for(const v of VAGAS){for(const e of[-1,1]){b.box(v.x+e*.82,.008,v.z,.1,.012,1.74,0x18a558,{m:9});b.box(v.x,.008,v.z+e*.82,1.74,.012,.1,0x18a558,{m:9})}}
  b.box(0,.005,ZS,17.4,.008,3.4,0x5f7a68,{m:9});for(const e of[-1,1])b.sign(e*10.2,.013,ZS,3.2,.8,136,0,1);
  for(const[x,z]of PIL){b.box(x,1.1,z,.55,2.2,.55,0xa89d88,{m:10});for(let j=0;j<4;j++)b.box(x,.15+j*.3,z,.58,.15,.58,j%2?0x1d1f20:Y);b.box(x,2.25,z,.6,.1,.6,0xb0382c)}
+ // oficinas, uma de cada lado
+ for(const[x,z]of OFC){const l=sign(x);b.box(x,.006,z,3,.012,3,0x59646c);for(const e of[-1,1]){b.box(x+e*1.5,.01,z,.12,.012,3.1,0xff6a13);b.box(x,.01,z+e*1.5,3.1,.012,.12,0xff6a13)}b.sign(x,.015,z,1.7,1.7,130,0,1);
+  b.box(l*14.72,.5,z,.5,1,2.2,0xc4281e,{b:.02});b.box(l*14.72,1.03,z,.56,.06,2.3,0x8a6a45);b.box(l*14.95,1.75,z,.08,1.3,2.4,0xff6a13);b.sign(l*14.9,1.75,z,1.15,1.15,130,-l*PI/2)}
  // docas
  DOCA.forEach((x,i)=>{b.sign(x,.013,ZD-1.7,1.7,1.7,133+i,0,1);const c=i?0xf0359c:0x0d9ff0;b.box(x,.008,ZD-.62,9.4,.012,.14,c,{m:9});for(const e of[-1,1])b.box(x+e*4.7,.008,ZD-1.3,.14,.012,1.5,c,{m:9})});
  for(const x of[-1.4,0,1.4])b.box(x,.5,ZD-.25,.12,1,.12,Y);b.box(0,.95,ZD-.25,3,.08,.08,Y);b.box(0,.5,ZD-.25,3,.08,.08,Y);
@@ -234,17 +251,17 @@ let L2=[];const poe=(m,M,tint,pin)=>L2.push([m,mul(GX,M),tint||0,pin]);
 function maquina(p,now){const B=mul(T(p.x,sin(now*.075)*.0035+.0035,p.z),mul(RY(p.h),RZm(-p.dr*p.vol*.05))),pin=hex(COR[p.i][0]),pf=(m,M)=>poe(m,M,[9,0,0,0],pin);pf(flBody,B);pf(flTeto,B);
  giro=p.vol*420;op.tw=-p.vol*.1;op.ya=p.v<-.3?-1.5:-p.vol*.62;op.ln=0;op.pt=0;op.fd=.04;op.ac=abs(p.jy||0)*.6;op.br=0;op.gl=sign(p.v)*.3;op.hy=op.mh=0;operador(B,now,pf,false);
  for(const s of[-1,1]){pf(flWF,mul(B,mul(T(s*.46,.34,0),RX(p.rod/.34))));pf(flWR,mul(B,mul(T(s*.42,.27,-1.35),mul(RY(-p.s),RX(p.rod/.27)))))}
- const c=p.car,k=p.pk=damp(p.pk??0,c?1:0,14,.016),fh=.055+k*.3,bob=c?c.t>3:p.alvo&&!p.car&&EST8.some(v=>v.t>3&&hypot(v.x-p.alvo.x,v.z-p.alvo.z)<.1)||p.alvo&&!p.car&&G.a.some((a,i)=>a&&a.t>3&&VAGAS[i].x===p.alvo.x&&p.alvo.z===ZS);pf(flMast,B);pf(flMast2,B);const MF=mul(B,T(0,fh,0));
+ const c=p.car,k=p.pk=damp(p.pk??0,c?1:0,14,.016),fh=.055+k*.3+(p.tc>0?sin(p.tc/N.troca*PI)*.35:0),bob=p.eq;pf(flMast,B);pf(flMast2,B);const MF=mul(B,T(0,fh,0));
  if(bob){pf(flCl,MF);for(const[m,s]of[[flCE,1],[flCD,-1]])pf(m,mul(MF,mul(T(s*.36,.5,.55),RY(s*(c?0:.2)))))}else pf(flFork,MF);
  if(c){const g=.82+.18*k;poe(palM[c.t],mul(B,mul(T(0,fh+.05,LZC),esM(0,0,0,g))))}}
-function monta(now){L2=[];poe(galpao,I4());EST8.forEach(v=>poe(palM[v.t],T(v.x,0,v.z)));
+function monta(now){L2=[];poe(galpao,I4());for(const[x,z]of OFC){const l=sign(x);poe(flFork,mul(T(l*14.45,.1,z-1.6),RY(PI)));poe(flCl,mul(T(l*14.45,.1,z+1.6),RY(0)));for(const[m,s]of[[flCE,1],[flCD,-1]])poe(m,mul(mul(T(l*14.45,.1,z+1.6),RY(0)),T(s*.36,.5,.55)))}EST8.forEach(v=>poe(palM[v.t],T(v.x,0,v.z)));
  G.a.forEach((a,i)=>{if(a){const k=min(1,.8+a.k);poe(palM[a.t],mul(T(VAGAS[i].x,0,VAGAS[i].z),esM(0,0,0,k)))}});
  G.c.forEach((c,k)=>{if(c.s==='off')return;const l=k?1:-1,x=DOCA[k]+l*c.o;poe(carreta[k],mul(T(x,GR,ZD+1.28),RY(l*PI/2)));c.q.forEach((q,i)=>{if(q.ok)poe(palM[q.t],T(x+(i-(c.q.length-1)/2)*2.1,.01,ZD+.75))})});
  for(const p of J)maquina(p,now);return L2.length}
 /* marcas de cada vista: o que falta buscar, o que está pronto para carregar e setas em volta da máquina */
 function marcas(p,yaw,now){const b=.1*sin(now/260),al=(x,y,z,m,c,k=1)=>{const d=hypot(x-p.x,z-p.z),e=k*clamp(d/14,.8,1.5);poe(m,mul(T(x,y+.95*e+b,z),mul(RY(yaw+PI),esM(0,0,0,e))),[...c,2.95])},M=t=>marM[t>3?1:0],alvos=[],V=[.12,.9,.45];
- if(fase==='joga'){if(!p.car){const pr=[];G.a.forEach((a,i)=>{if(!a)return;const k=falta(a.t,0)?0:falta(a.t,1)?1:-1,v=VAGAS[i];if(k>=0&&a.k>=N.confere){al(v.x,1.15,v.z,M(a.t),CT[k],1.15);pr.push([v.x,v.z,CT[k]])}});
-   const per={};EST8.forEach(v=>{if(buscar(v.t)>0){const d=hypot(v.x-p.x,v.z-p.z);if(!per[v.t]||d<per[v.t][0])per[v.t]=[d,v]}});for(const[,v]of Object.values(per)){al(v.x,1.15,v.z,M(v.t),[1,1,1]);alvos.push([v.x,v.z,[1,1,1]])}alvos.push(...pr)}
+ if(fase==='joga'){if(!p.car){const pr=[];G.a.forEach((a,i)=>{if(!a)return;const k=falta(a.t,0)?0:falta(a.t,1)?1:-1,v=VAGAS[i];if(k>=0&&a.k>=N.confere){const m=serve2(p,a.t);al(v.x,1.15,v.z,M(a.t),m?CT[k]:[.5,.55,.6],m?1.15:.7);if(m)pr.push([v.x,v.z,CT[k]])}});
+   const per={};EST8.forEach(v=>{if(buscar(v.t)>0){const d=hypot(v.x-p.x,v.z-p.z);if(!per[v.t]||d<per[v.t][0])per[v.t]=[d,v]}});for(const[,v]of Object.values(per)){const m=serve2(p,v.t);al(v.x,1.15,v.z,M(v.t),m?[1,1,1]:[.5,.55,.6],m?1:.7);if(m)alvos.push([v.x,v.z,[1,1,1]])}alvos.push(...pr);if(precisa(p)&&!(p.tc>0)){const o=[...OFC].sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0],L=[1,.42,.08];al(o[0],.4,o[1],arrowM,L,1.2);alvos.push([o[0],o[1],L])}}
   else if(p.car.s&&alguem(p.car.t))[0,1].forEach(k=>{if(!falta(p.car.t,k))return;const c=G.c[k],o=c.q.map((q,i)=>[q,DOCA[k]+(i-(c.q.length-1)/2)*2.1]).filter(([q])=>!q.ok&&q.t===p.car.t).sort((a,b)=>abs(a[1]-p.x)-abs(b[1]-p.x))[0];poe(palM[p.car.t],T(o[1],.02,ZD+.75),[...CT[k],2.42+.12*sin(now/200)]);al(o[1],1.3,ZD+.7,M(p.car.t),CT[k],1.35);alvos.push([o[1],ZD,CT[k]])});
   else if(p.car.s||buscar(p.car.t)>=0||alguem(p.car.t)||!alguem(p.car.t)){const v=VAGAS.map((v,i)=>[v,hypot(v.x-p.x,v.z-p.z),i]).filter(a=>!G.a[a[2]]).sort((a,b)=>a[1]-b[1])[0];if(v){poe(slotM,T(v[0].x,.03,v[0].z),[...V,3]);al(v[0].x,.4,v[0].z,arrowM,V,1);alvos.push([v[0].x,v[0].z,V])}}}
  const cc=hex(COR[p.i][0]);poe(aro,mul(T(p.x-sin(p.h)*.35,.025,p.z-cos(p.h)*.35),esM(0,0,0,1)),[...cc,2.75]);
@@ -294,7 +311,7 @@ FRASES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f;
 addEventListener('keydown',e=>{if(!DU.on||e.repeat||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(k==='escape'||k==='p')pausa(pausado?'':'menu');if(fase==='joga'){if(k==='h'||k===' ')buz(eu);if(k==='enter'&&modo==='coop')buz(1);if(modo!=='coop'&&'123'.includes(k))fala(k-1)}});
 $('zona').addEventListener('pointerup',()=>{if(DU.on&&modo!=='coop'&&volT&&performance.now()-volT<220&&!inp.x)rodaBuz()},true);let ubz=0;const rodaBuz=()=>{const n=performance.now();if(n-ubz>250){ubz=n;buz(eu)}};
 const muda=(e,k,f)=>{if(e.k_!==k){e.k_=k;f(e)}};
-function dica(p){if(fase!=='joga')return'';if(!p.car){if(p.fz.e<2)return'Pegue no estoque o que a carreta pede';if(p.fz.c<1&&G.a.some(a=>a&&alguem(a.t)))return'Tem carga separada: leve para a carreta';return G.a.every(Boolean)?'Separação lotada! Carregue a carreta':''}if(!p.car.s)return G.a.every(Boolean)?'Separação lotada! Alguém precisa carregar':p.fz.s<2?'Deixe na separação, no quadro verde':'';if(!alguem(p.car.t))return'Nenhuma carreta quer isso agora';return p.fz.c<2?'Já está separada: encoste na carreta':''}
+function dica(p){if(fase!=='joga')return'';if(p.tc>0)return'Trocando';if(precisa(p))return p.eq?'Agora só tem pallet: troque para garfo na oficina':'Agora só tem bobina: troque para clamp na oficina';if(!p.car&&p.fz.e<2)return p.eq?'Você está de clamp: pegue bobina no estoque':'Você está de garfo: pegue pallet no estoque';if(!p.car){if(p.fz.c<1&&G.a.some(a=>a&&alguem(a.t)))return'Tem carga separada: leve para a carreta';return G.a.every(Boolean)?'Separação lotada! Carregue a carreta':''}if(!p.car.s)return G.a.every(Boolean)?'Separação lotada! Alguém precisa carregar':p.fz.s<2?'Deixe na separação, no quadro verde':'';if(!alguem(p.car.t))return'Nenhuma carreta quer isso agora';return p.fz.c<2?'Já está separada: encoste na carreta':''}
 function painel2(){const la=innerWidth>=innerHeight;$('duH').classList.toggle('la',la);set('duS',fmt(Math.ceil(G.t)));set('duP',mil(G.p));set('duX','combo x'+G.cb);$('duR').className=G.t<=20&&fase==='joga'?'f':'';
  G.c.forEach((c,k)=>{const b=$('duC'+k),on=c.s==='on';muda(b,JSON.stringify([c.s,c.q.map(q=>[q.t,q.ok]),G.a.map(a=>a&&a.t)]),()=>{const sep={};for(const a of G.a)if(a)sep[a.t]=(sep[a.t]||0)+1;if(k)for(const q of G.c[0].s==='on'?G.c[0].q:[])if(!q.ok&&sep[q.t])sep[q.t]--;b.innerHTML=c.s==='off'?`<span>${k&&G.t>N.tempo-N.seg2?'Abre em breve':'Vem outra'}</span>`:c.s==='sai'?`<span>${c.q.every(q=>q.ok)?'Completa!':'Foi embora'}</span>`:c.q.map(q=>{const p=!q.ok&&sep[q.t]>0&&sep[q.t]--;return`<s class="${q.ok?'k':p?'p':''}" style="background-image:url(${FOTO[q.t]})" role="img" aria-label="${PROD[q.t]}${q.ok?', carregado':p?', separado':''}"></s>`}).join('')+'<i></i>'});
   const i=b.querySelector('i'),r=on?clamp(c.d/c.D,0,1):1;if(i){i.style.transform=`scaleX(${r.toFixed(3)})`;const kc=r<.2?'r':r<.45?'m':'';if(i.className!==kc)i.className=kc}b.className='duC'+(on&&r<.2?' r':'')});
@@ -304,7 +321,7 @@ function painel2(){const la=innerWidth>=innerHeight;$('duH').classList.toggle('l
 function vai(t){tela=t;pinta()}
 const jog=(i,s)=>`<div style="--c:${COR[i][2]}"><b>${esc(nomes[i])}</b><span class="${s==='Pronto'?'s':''}">${s}</span></div>`;
 function pinta(){const D=$('du'),B=D.firstElementChild;D.hidden=!tela;if(!tela){D.u='';return}let h='';
- if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Vocês dois no mesmo galpão: buscar no estoque, separar e encher as carretas antes do prazo. Cada um faz o que quiser, na hora que quiser.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="bs" data-a="sai">Voltar</button>`;
+ if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Vocês dois no mesmo galpão: buscar no estoque, separar e encher as carretas antes do prazo. Garfo pega pallet, clamp pega bobina, e a oficina troca na hora.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="bs" data-a="sai">Voltar</button>`;
  else if(tela==='coop'){const t=CEL.every(c=>c.on);h=`<h2>Dupla co-op</h2><p>Cada um lê um QR code com a câmera do celular. ${toque()&&min(innerWidth,innerHeight)<600?'<span class="er">Melhor abrir esta tela no PC ou na TV.</span>':'Deixem os celulares no mesmo Wi-Fi do PC.'}</p><div class="qs">${CEL.map((c,i)=>`<div class="q" style="--c:${COR[i][2]}"><b>Jogador ${i+1}</b><div class="c ${c.on?'on':''}">${c.on?'Conectado':c.er?'Sem conexão':c.cod?qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+c.cod):'Preparando'}</div>${c.on?'Máquina '+COR[i][1]:i?'ou no teclado: setas':'ou no teclado: W A S D'}</div>`).join('')}</div>${CEL.some(c=>c.er)?`<p class="er">${NET()} No teclado já dá para jogar.</p>`:''}<button class="go ${t?'ok':''}" data-a="comeca">${t?'Começar':CEL.some(c=>c.on)?'Começar, um no teclado':'Começar no teclado'}</button><button class="bs" data-a="sai">Voltar</button>`}
  else if(tela==='online')h=`<h2>Dupla online</h2><p>Um cria a sala e chama o outro.</p><button class="go" data-a="cria" style="margin-bottom:20px">Criar sala</button><p style="margin-bottom:6px;font-weight:600">Recebeu um código?</p><div class="en"><input id="duI" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Código da sala" placeholder="K7P4"><button data-a="entra">Entrar</button></div>${sErr?`<p class="er" role="alert">${sErr}</p>`:''}<button class="bs" data-a="sai">Voltar</button>`;
  else if(tela==='sala'){const li=!!sC?.open;h=`<h2>${li?'Sala '+sala:modo==='anf'?'Chame sua dupla':'Entrando na sala '+sala}</h2>`;
@@ -325,7 +342,7 @@ $('du').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.datas
  else if(a==='convida'){const t='Bora jogar empilhadeira em dupla? Entra na minha sala, código '+sala+':',u=linkSala();const cp=()=>navigator.clipboard?.writeText(t+' '+u).then(()=>{$('duK').textContent='Convite copiado. Cole no WhatsApp.'},()=>{$('duK').textContent='Mande este código: '+sala});navigator.share?navigator.share({text:t,url:u}).catch(x=>{if(x.name!=='AbortError')cp()}):cp()}});
 $('du').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='duI')entraSala(e.target.value)});
 const abre=()=>{audio();sErr='';zera();vai('inicio')};
-DU={on:false,quadro,abre,get v(){return{modo,fase,J,G,tela,pausado,sala,CEL,nomes,prontos,rodada,VAGAS,EST8,DOCA,ZD,ZS,ZE,alguem,buscar,falta,remoto,sErr}},entraSala,criaSala,N,comeca};
+DU={on:false,quadro,abre,get v(){return{modo,fase,J,G,tela,pausado,sala,CEL,nomes,prontos,rodada,VAGAS,EST8,DOCA,OFC,serve2,quer:precisa,ZD,ZS,ZE,alguem,buscar,falta,remoto,sErr}},entraSala,criaSala,N,comeca};
 $('bD').onclick=abre;$('bD').hidden=mode!=='new'||st==='order';
 /* link do convite: já abre na sala. O toque em "Estou pronto" libera o som */
 const conv=()=>{const m=location.hash.match(/^#sala=([A-Za-z0-9]{4})$/);if(m&&!modo)entraSala(m[1])};conv();addEventListener('hashchange',conv);

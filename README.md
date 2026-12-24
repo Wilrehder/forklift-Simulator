@@ -10,7 +10,7 @@ Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica, co
 
 ## Dupla
 
-Duas empilhadeiras no mesmo galpão, 4 minutos: buscar no estoque, deixar na separação e encher as carretas antes do prazo. Ninguém tem função fixa. O garfo é automático.
+Duas empilhadeiras no mesmo galpão, 4 minutos: buscar no estoque, deixar na separação e encher as carretas antes do prazo. Ninguém tem função fixa. O garfo só pega pallet, o clamp só pega bobina, e as duas oficinas nas laterais trocam o equipamento. Pegar e soltar é automático.
 
 - **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD e setas).
 - **Dupla online**: cada um na sua tela. Entra por QR code, código de 4 letras ou link.
