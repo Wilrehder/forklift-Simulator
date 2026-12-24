@@ -250,6 +250,7 @@ body.fl #top,body.fl #ctl,body.fl #bd,body.fl #cv,body.fl #pop,body.ld #ctl,body
   <button id="bC" class="bs" style="margin:0 0 14px" hidden>Usar o celular como controle</button>
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina, E aceita e abre o coletor, espaço bipa, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
+  <button id="bD" class="bs" hidden>Jogar em dupla</button>
   <button id="bV" class="bs" hidden>Como usar o volante</button>
   <button id="pwa" hidden>Instalar no celular</button>
   <button id="bF" class="bs" hidden>Encerrar turno</button>
@@ -1358,7 +1359,7 @@ function arranca(){if(!ac)return;partida=ac.currentTime+.75;rpm=0;const n=ac.cur
 const tone=(f,t,d,v=.12,ty='triangle')=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(out);o.start(n);o.stop(n+d)};
 const thud=(f,d,v)=>{const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;l.frequency.value=f;g.gain.value=v;s.connect(l).connect(g).connect(out);s.start()};
 function sfx(k,v=1){if(!ac)return;({bump:()=>{const g=min(1,.3+v*.25);thud(420,.35,g);for(const[f,d]of[[523,.3],[811,.22],[1370,.16]])tone(f*(1+Math.random()*.05),.005,d,.07*g,'square')},set:()=>thud(260,.25,.6),pick:()=>thud(700,.12,.35),alerta:()=>{tone(880,0,.09,.1,'square');tone(880,.14,.09,.1,'square')},crash:()=>{thud(900,.5,.8);thud(300,.6,.9);thud(2400,.3,.4)},chave:()=>{for(let i=0;i<5;i++)tone(165+Math.random()*30,i*.028,.03,.16,'square');thud(2600,.12,.3)},marcha:()=>{thud(1500,.05,.4);thud(420,.09,.35)},cone:()=>{thud(1600,.12,.3);tone(300,0,.12)},ok:()=>{const b=1+min(4,seq)*.12;tone(660*b,0,.18);tone(880*b,.11,.3)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.4)),bip:()=>tone(2350,0,.11,.2,'square'),erro:()=>{tone(210,0,.16,.2,'square');tone(160,.15,.22,.2,'square')},sirene:()=>{for(let i=0;i<4;i++){tone(620,i*.34,.18,.16,'square');tone(930,i*.34+.17,.18,.16,'square')}},chama:()=>{tone(1250,0,.07,.12);tone(950,.09,.1,.12)},tique:()=>tone(1320,0,.07,.12,'square'),horn:()=>{tone(392,0,.45,.13,'square');tone(494,0,.45,.13,'square')}})[k]()}
-function hum(dt=.016){if(!ac||!mot)return;const n=ac.currentTime,liga=st==='play'||st==='leave',on=liga&&n>partida,v=abs(F?.v||0);
+function hum(dt=.016){if(!ac||!mot)return;const n=ac.currentTime,liga=st==='play'||st==='leave'||st==='dupla',on=liga&&n>partida,v=abs(F?.v||0);
  const alvo=on?min(2950,730+sin(n*2.3)*14+max(acelr*1050+v/7.500*1000,bomba*1750+acelr*300)+dr*250):0;rpm=damp(rpm,alvo,alvo>rpm?7.500:3.4,dt);
  regula(mot,n,max(330,rpm),min(1,max(acelr,bomba*1.05)),on?canta:0,v,on?max(bomba,sway>.05?.35:0):0);if(!on)mot.mg.gain.setTargetAtTime(0,n,.05);bpG.gain.setTargetAtTime(on&&F.v<-.15&&n%.9<.42?.02:0,n,.008)}
 
@@ -1372,7 +1373,7 @@ let gq=0,lvq=0,ftS=0,ftn=0,ft0=0,semG=0,trava=0,Sg=null,qf=0,fpT=0,fpN=0,fpP=0;
 function nivelQ(n){gq=clamp(n,0,NQ.length-1);[q,lvq]=NQ[gq];ftS=ftn=0;Sg=null}
 nivelQ(semGPU?NQ.length-1:max(0,(save.gq|0)-1));
 function medeQ(dt){if(FPS){fpN++;fpT+=dt;fpP=max(fpP,dt);if(fpT>1){let e=$('fps');if(!e){e=document.createElement('div');e.id='fps';e.style.cssText='position:fixed;left:6px;bottom:4px;z-index:9;background:#000c;color:#7dff9b;font:13px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none';document.body.append(e)}e.textContent=`${round(fpN/fpT)} fps · pior ${round(fpP*1000)} ms · qualidade ${NQ.length-gq}/${NQ.length} · ${W}x${H} · ${GPU.slice(0,70)}`;fpT=fpN=fpP=0}}
- if(trava||st!=='play')return;ftS+=dt;if(++ftn<12||ftS<2)return;const m=ftS/ftn;ftS=ftn=0;   // média de 2 segundos
+ if(trava||st!=='play'&&st!=='dupla')return;ftS+=dt;if(++ftn<12||ftS<2)return;const m=ftS/ftn;ftS=ftn=0;   // média de 2 segundos
  if(ft0){semG=m>ft0*.93?semG+1:0;ft0=0;if(semG>1){nivelQ(0);trava=1;save.gq=0;return grava()}}
  if(m>1/48&&gq<NQ.length-1){ft0=m;nivelQ(gq+1);save.gq=gq;grava()}}
 function size(){const r=min(devicePixelRatio||1,2,sqrt(1.8e6/(innerWidth*innerHeight)))*q,w=round(innerWidth*r),h=round(innerHeight*r);if(w!==W||h!==H){W=cv.width=w;H=cv.height=h}}
@@ -1454,6 +1455,7 @@ let FOTO=[];const fotos=()=>FOTO=(()=>{const n=220;cv.width=cv.height=n;W=0;cons
  return palM.map(m=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,n,n);gl.enable(gl.DEPTH_TEST);gl.clearColor(.84,.89,.93,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(main.p);const u=main.u;gl.uniform1f(u.esc,0);gl.uniform1f(u.noi,0);gl.uniformMatrix4fv(u.VP,false,mul(P,V));gl.uniformMatrix4fv(u.S,false,T(99,99,99));gl.uniform3fv(u.E,e);gl.uniform3fv(u.L,norm([-.2,.8,.7]));gl.uniform1i(u.sm,0);gl.uniform1i(u.at,1);gl.uniform1i(u.ar,2);gl.uniform4fv(u.tint,[9,0,0,0]);gl.uniformMatrix4fv(u.M,false,I4());gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n);x.drawImage(cv,0,0);return c.toDataURL('image/jpeg',.88)})})();fotos();
 
 let rt0=null,tick=0;
+let DU=null;   // modo dupla: fica em dupla.js
 
 /* ===== Painel ===== */
 const fmt=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0'),set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
@@ -1473,7 +1475,7 @@ const sk=i=>'s'+i,grava=()=>{try{localStorage.setItem('patio-carga',JSON.stringi
 function seg(id,ops,v,fn){$(id).innerHTML=ops.map((o,i)=>`<button id="${id+i}" aria-pressed="${i===v}">${o}</button>`).join('');ops.forEach((o,i)=>$(id+i).onclick=()=>{fn(i);seg(id,ops,i,fn)})}
 function controle(i){save.ctl=i;grava();$('joy').toggleAttribute('hidden',!i);$('ped').hidden=!!i;$('vol').style.display=$('zona').style.display=i?'none':''}
 function fases(){$('fs').innerHTML=FASES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===sel}"><span>${i+1}. ${f.n} <small>${f.pal+f.bob} cargas</small></span>${stars(save[sk(i)]|0)}</button>`).join('');FASES.forEach((f,i)=>$('f'+i).onclick=()=>{sel=i;if(mode==='pause'&&i!==ph){mode='new';$('go').textContent='Receber esta ordem'}fases()})}
-function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('pwa').hidden=!(casa&&podeInst());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
+function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bD').hidden=!casa||!DU;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('pwa').hidden=!(casa&&podeInst());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
  if(o&&casa){seg('sM',['Tranquilo','Turno','Ranqueada'],save.modo|0,i=>{save.modo=i;grava();inicio();menu(true)});if(tu){painel();seg('sE',EQ,eq0,i=>{eq0=save.eq=i;grava()})}}if(o&&!$('fs').hidden)fases();if(o)$('menu').scrollTop=0}
 function inicio(){$('mP').hidden=$('mT').hidden=false;$('big').hidden=true;loja=0;$('mT').textContent=save.modo===2?SO_RK?'Simulador de Empilhadeira':'Ranqueada':save.modo?'Expedição Papel':'Ordens livres';$('mP').textContent=save.modo===2?'Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica.':save.modo?FT[aberta(save.fs|0)?save.fs|0:save.nv|0].d:'Receba a ordem, busque cada carga na posição e feche a carreta.';$('go').textContent=save.modo===2?'Começar corrida':save.modo?'Começar a fase':'Receber a ordem'}
 function ordem(){st='order';mode='order';hud.k='';$('big').hidden=true;$('mT').textContent='Nova ordem';$('mP').textContent=`Nº ${nOrd}, carreta na vaga ${dk+1}. ${[FASES[ph].pal&&FASES[ph].pal+' pallets',FASES[ph].bob&&FASES[ph].bob+' bobinas'].filter(Boolean).join(' e ')}. Três estrelas com ${meta3()} pontos.`+(save['rs'+ph]?` Seu recorde: ${save['rs'+ph]}.`:'');$('os').className=order.length>4?'two':'';$('os').innerHTML=order.map(p=>`<div><img src="${FOTO[p.t]}" alt=""><span>${PROD[p.t]}<b>${p.a}</b><i class="${p.bob?'c':''}">${p.bob?'Clamp':'Garfo'}</i></span></div>`).join('');seg('sE',EQ,eq,i=>{eq=eq0=save.eq=i;grava();nextCur()});$('go').textContent='Começar';menu(true);if(ac){tone(880,0,.12);tone(1175,.13,.25)}}
@@ -1584,7 +1586,7 @@ let SA=[0,0,0,0];const medeSA=()=>{const c=getComputedStyle($('top'));SA=[parseF
 
 /* ===== Laço ===== */
 let lt=0,acc=0,manual=false,ant=null;
-function frame(now){requestAnimationFrame(frame);if(manual)return;const dt=min(.1,(now-lt)/1000||.016);lt=now;
+function frame(now){requestAnimationFrame(frame);if(manual)return;const dt=min(.1,(now-lt)/1000||.016);lt=now;if(DU?.on){medeQ(dt);DU.quadro(now,dt);return hum(dt)}
  if(st==='play'||st==='leave'||st==='order'||st==='fala'||st==='tele'||st==='giro'){acc+=dt;let n=0;while(acc>1/60&&n++<6){const v=F.v;ant={f:F,x:F.x,z:F.z,h:F.h,fh:F.fh};step(1/60);F.d=(F.d||0)+v/60;acc-=1/60}if(n>=6)acc=0;if(st==='play'||st==='leave')hud()}
  if(st==='tuto')passoTutor(dt);
  if(st!=='pause'){medeQ(dt);
@@ -1594,5 +1596,6 @@ function start(d){controle(save.ctl?1:0);seg('sC',['Volante','Direcional'],save.
 LOGO.onload=()=>{arte();fotos();hud.k='';if(st==='order')ordem()};LOGO.src=$('lg').src;
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({ph:st==='menu'?sel:ph}));hot?.ready?hot.ready(start):start(hot?.data);
 </script>
+<script src="dupla.js"></script>
 </body>
 </html>

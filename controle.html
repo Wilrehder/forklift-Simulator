@@ -19,6 +19,7 @@ button{border:0;color:var(--ink);font-size:19px}
 #bar button:active,.p{transform:translateY(3px);filter:brightness(.88)}
 #ac{flex:1;background:#ffd23d!important;line-height:1.1;margin-left:auto}
 #pa{margin-left:auto}
+#jg{display:grid;place-items:center;padding:0 16px;border-radius:14px;color:#1b1206;font-size:21px}#jg.j1{background:#ff8412}#jg.j2{background:#2f7de0;color:#fff}body.du #gar{display:none}
 #ac:not([hidden])+#pa{margin-left:0}
 #zona{position:absolute;left:0;top:0;bottom:0;width:50%}
 #vol{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:min(44vw,calc(100vh - 100px),300px);width:min(44vw,calc(100dvh - 100px),300px);pointer-events:none;overflow:visible}
@@ -55,7 +56,7 @@ h1{font-size:36px;line-height:1.05;margin:0 0 6px}#tela p{margin:0 0 16px}
 <div id="app">
   <div id="zona" aria-label="Volante: arraste para os lados"></div>
   <svg id="vol" viewBox="-50 -50 100 100"><g id="vg"><circle r="41" fill="none" stroke="#1b2530" stroke-width="10"/><circle r="41" fill="none" stroke="#ffffff2e" stroke-width="2"/><path d="M-37 2H37M0 2V37" stroke="#1b2530" stroke-width="9"/><circle r="13" fill="#1b2530"/><path d="M-6-3h4l5-4v14l-5-4h-4z" fill="#fff"/><circle cx="-29" cy="-29" r="11" fill="#b84500"/><circle cx="-29" cy="-30.500" r="10" fill="#ff6a13"/></g></svg>
-  <div id="bar"><button id="bu">Buzina</button><button id="ro" hidden>Rota</button><button id="ac" hidden></button><button id="pa">Pausa</button></div>
+  <div id="bar"><b id="jg" hidden></b><button id="bu">Buzina</button><button id="ro" hidden>Rota</button><button id="ac" hidden></button><button id="pa">Pausa</button></div>
   <div id="rg">
     <div id="gar" aria-label="Garfo: subir e baixar"><div id="gu"><svg viewBox="0 0 24 24"><path d="M12 5l9 12H3z"/></svg></div><b id="gn">1</b><div id="gd"><svg viewBox="0 0 24 24"><path d="M12 19L3 7h18z"/></svg></div></div>
     <div id="ped" aria-label="Pedais"><div id="re">Ré</div><div id="fr">Frente</div></div>
@@ -106,6 +107,7 @@ function recebe(d){fala=performance.now();if(!d)return;
  if(d.fora){fim=true;solta();return tela('Controle desligado',d.fora===2?'Outro celular assumiu o controle.':'O controle foi desligado no PC.',[['Conectar de novo',()=>{fim=false;tent=0;liga()}]])}
  if(d.b){try{navigator.vibrate?.(d.b)}catch(e){}$('luz').className='';void $('luz').offsetWidth;$('luz').className='v';return}
  if(!('m'in d))return;
+ document.body.classList.toggle('du',!!d.du);$('jg').hidden=!d.du;if(d.du){$('jg').textContent='Jogador '+d.du;$('jg').className='j'+d.du}
  $('gn').textContent=d.g;$('gu').classList.toggle('on',d.s===1);$('gd').classList.toggle('on',d.s===-1);
  $('ac').hidden=!d.a;$('ac').textContent=d.a||'';$('ro').hidden=!d.r;
  leitor(d.l);if(d.p)tela(d.q?d.q[0]:'Escolha uma melhoria',d.q?d.q[1]:'Vale até o fim do turno.',d.p.map((t,i)=>[t,()=>ev('p'+i)]));
