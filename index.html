@@ -251,6 +251,7 @@ body.fl #top,body.fl #ctl,body.fl #bd,body.fl #cv,body.fl #pop,body.ld #ctl,body
   <p id="keys">Teclado: WASD ou setas dirigem, R sobe e F desce o garfo, H buzina, E aceita e abre o coletor, espaço bipa, G mostra a rota.</p>
   <button id="go">Receber a ordem</button>
   <button id="bD" class="bs" hidden>Jogar em dupla</button>
+  <button id="bR" class="bs" hidden>Usar como controle</button>
   <button id="bV" class="bs" hidden>Como usar o volante</button>
   <button id="pwa" hidden>Instalar no celular</button>
   <button id="bF" class="bs" hidden>Encerrar turno</button>
@@ -1475,7 +1476,7 @@ const sk=i=>'s'+i,grava=()=>{try{localStorage.setItem('patio-carga',JSON.stringi
 function seg(id,ops,v,fn){$(id).innerHTML=ops.map((o,i)=>`<button id="${id+i}" aria-pressed="${i===v}">${o}</button>`).join('');ops.forEach((o,i)=>$(id+i).onclick=()=>{fn(i);seg(id,ops,i,fn)})}
 function controle(i){save.ctl=i;grava();$('joy').toggleAttribute('hidden',!i);$('ped').hidden=!!i;$('vol').style.display=$('zona').style.display=i?'none':''}
 function fases(){$('fs').innerHTML=FASES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===sel}"><span>${i+1}. ${f.n} <small>${f.pal+f.bob} cargas</small></span>${stars(save[sk(i)]|0)}</button>`).join('');FASES.forEach((f,i)=>$('f'+i).onclick=()=>{sel=i;if(mode==='pause'&&i!==ph){mode='new';$('go').textContent='Receber esta ordem'}fases()})}
-function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bD').hidden=!casa||!DU;$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('pwa').hidden=!(casa&&podeInst());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
+function menu(o){if(o)$('pop').textContent='';$('menu').hidden=!o;for(const i of['top','ctl'])$(i).hidden=o;$('th').hidden=true;$('tn').hidden=!turno;if(!turno)$('mb').style.transform='scaleX(0)';$('bd').hidden=o||!turno;if(o)$('cv').hidden=true;$('cfg').hidden=mode!=='pause';const od=st==='order',casa=mode==='new'&&!od,fm=mode==='fim',tu=!!save.modo,pk=mode==='perk';$('os').hidden=!od;$('eqs').hidden=!(od||casa&&tu&&(save.modo===2||!(FT[min(save.fs|0,save.nv|0)].cg<2)));$('keys').hidden=od||pk||fm;$('fs').hidden=od||pk||(casa?tu:turno||fm);$('sM').hidden=!casa||SO_RK;$('tb').hidden=!(casa&&tu);$('pk').hidden=!pk;$('go').hidden=pk;$('bD').hidden=!casa||!DU;$('bR').hidden=!casa||!toque();$('bV').hidden=!(mode==='pause'&&!save.ctl&&toque());$('pwa').hidden=!(casa&&podeInst());$('bC').hidden=!(!toque()&&(casa||mode==='pause'));$('bF').hidden=!(fm||mode==='pause'&&turno);
  if(o&&casa){seg('sM',['Tranquilo','Turno','Ranqueada'],save.modo|0,i=>{save.modo=i;grava();inicio();menu(true)});if(tu){painel();seg('sE',EQ,eq0,i=>{eq0=save.eq=i;grava()})}}if(o&&!$('fs').hidden)fases();if(o)$('menu').scrollTop=0}
 function inicio(){$('mP').hidden=$('mT').hidden=false;$('big').hidden=true;loja=0;$('mT').textContent=save.modo===2?SO_RK?'Simulador de Empilhadeira':'Ranqueada':save.modo?'Expedição Papel':'Ordens livres';$('mP').textContent=save.modo===2?'Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica.':save.modo?FT[aberta(save.fs|0)?save.fs|0:save.nv|0].d:'Receba a ordem, busque cada carga na posição e feche a carreta.';$('go').textContent=save.modo===2?'Começar corrida':save.modo?'Começar a fase':'Receber a ordem'}
 function ordem(){st='order';mode='order';hud.k='';$('big').hidden=true;$('mT').textContent='Nova ordem';$('mP').textContent=`Nº ${nOrd}, carreta na vaga ${dk+1}. ${[FASES[ph].pal&&FASES[ph].pal+' pallets',FASES[ph].bob&&FASES[ph].bob+' bobinas'].filter(Boolean).join(' e ')}. Três estrelas com ${meta3()} pontos.`+(save['rs'+ph]?` Seu recorde: ${save['rs'+ph]}.`:'');$('os').className=order.length>4?'two':'';$('os').innerHTML=order.map(p=>`<div><img src="${FOTO[p.t]}" alt=""><span>${PROD[p.t]}<b>${p.a}</b><i class="${p.bob?'c':''}">${p.bob?'Clamp':'Garfo'}</i></span></div>`).join('');seg('sE',EQ,eq,i=>{eq=eq0=save.eq=i;grava();nextCur()});$('go').textContent='Começar';menu(true);if(ac){tone(880,0,.12);tone(1175,.13,.25)}}
@@ -1517,7 +1518,7 @@ function par2(el,a,b,fn){let id=null;const mv=e=>{if(e.pointerId!==id)return;con
 par2($('ped'),$('re'),$('fr'),v=>inp.y=v);par2($('gar'),$('gd'),$('gu'),v=>{inp.l=v;if(v)inp.lp=v});
 // o Safari do iPhone ignora user-scalable=no: dois polegares viram pinça e dois toques rápidos viram zoom
 for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
-{const sem={passive:false},menuDe=e=>e.target.closest?.('#menu,#ape,#rkG,#ios'),bot=e=>e.target.closest?.('button,a,input,label');let ut=0;
+{const sem={passive:false},menuDe=e=>e.target.closest?.('#menu,#ape,#rkG,#ios,#lc,#du'),bot=e=>e.target.closest?.('button,a,input,label');let ut=0;
  document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!bot(e)||!menuDe(e)&&!bot(e))if(e.cancelable)e.preventDefault()},sem);
  document.addEventListener('touchmove',e=>{if((e.touches.length>1||!menuDe(e))&&e.cancelable)e.preventDefault()},sem);
  // segundo toque rápido em um botão: impede o zoom e entrega o clique mesmo assim
@@ -1529,7 +1530,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.ke
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.remove('tec')},true);
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(RK.on&&RK.seg>15)mandaJog(0,{keepalive:true});stops.forEach(f=>f());if(st==='play')pause();ac?.suspend()}});
-for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e.target.closest?.('#menu,#ape,#rkG,#ios'))e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
+for(const k of['touchmove','gesturestart'])document.addEventListener(k,e=>{if(!e.target.closest?.('#menu,#ape,#rkG,#ios,#lc,#du'))e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ===== Celular como controle: o PC mostra um QR code, o celular abre controle.html e manda os comandos ===== */
 // QR code versão 5, correção L, máscara 0: cabe até 106 letras
@@ -1551,7 +1552,7 @@ let celP=null,celC=null,celCod='',celOn=false,celT=0,celN=0,celU='',celH=0;
 const carregaP=(i=0)=>window.Peer?Promise.resolve():new Promise((s,e)=>{const t=document.createElement('script');t.src=LIBS[i];t.onload=s;t.onerror=()=>i+1<LIBS.length?carregaP(i+1).then(s,e):e();document.head.append(t)});
 const celManda=o=>{if(celOn&&celC?.open)try{celC.send(o)}catch(e){}},treme=v=>celManda({b:v});
 function celTela(t,p,q=''){$('clT').textContent=t;$('clP').textContent=p;$('qr').innerHTML=q;$('qr').hidden=!q}
-const celQR=()=>celTela('Aponte a câmera do celular','Abra o link que aparecer. Os dois precisam estar no mesmo Wi-Fi.',qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+celCod));
+const celQR=()=>celTela('Aponte a câmera do celular','No app do jogo, toque em Usar como controle. Os dois precisam estar no mesmo Wi-Fi. Código: '+celCod,qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+celCod));
 function celErro(){try{celP?.destroy()}catch(e){}celP=null;const s=location.hostname==='wilrehder.github.io';celTela(s?'Sem conexão':'Abra pelo site',s?'Não consegui preparar o controle. A internet caiu ou a rede bloqueia esse tipo de conexão.':'O controle pelo celular funciona no link do site: wilrehder.github.io/forklift-Simulator')}
 async function celAbre(){$('cel').hidden=false;if(celP&&celCod&&!celP.destroyed){if(celP.disconnected)try{celP.reconnect()}catch(e){}return celQR()}
  celTela('Preparando','Um instante.');try{await carregaP()}catch(e){return celErro()}if(celP)return;
@@ -1597,5 +1598,6 @@ LOGO.onload=()=>{arte();fotos();hud.k='';if(st==='order')ordem()};LOGO.src=$('lg
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({ph:st==='menu'?sel:ph}));hot?.ready?hot.ready(start):start(hot?.data);
 </script>
 <script src="dupla.js"></script>
+<script src="leitor.js"></script>
 </body>
 </html>

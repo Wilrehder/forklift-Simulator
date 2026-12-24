@@ -1,6 +1,6 @@
 // Sempre tenta a versão nova na internet; sem rede (ou rede muito lenta), abre a última que funcionou.
 const CASA = 'empilhadeira-1';
-const BASE = ['./', './dupla.js', './manifest.webmanifest', './icone-192.png', './icone-180.png'];
+const BASE = ['./', './dupla.js', './leitor.js', './controle.html', './manifest.webmanifest', './icone-192.png', './icone-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CASA).then(c => Promise.allSettled(BASE.map(u => c.add(new Request(u, { cache: 'reload' })))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('empilhadeira-') && n !== CASA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

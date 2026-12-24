@@ -13,6 +13,7 @@ Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica, co
 Duas empilhadeiras no mesmo galpão, 4 minutos: buscar no estoque, deixar na separação e encher as carretas antes do prazo. Ninguém tem função fixa. O garfo só pega pallet, o clamp só pega bobina, e as duas oficinas nas laterais trocam o equipamento. Pegar e soltar é automático.
 
 - **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD e setas).
+- **Usar como controle**: botão no menu do celular. Abre a câmera dentro do app, lê o QR code do PC ou da TV e vira o controle. Sem câmera, dá para digitar o código.
 - **Dupla online**: cada um na sua tela. Entra por QR code, código de 4 letras ou link.
 
 Os números para ajustar (tempo, prazos, pontos, velocidade) ficam no começo de `dupla.js`.
