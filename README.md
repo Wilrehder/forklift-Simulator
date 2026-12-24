@@ -10,9 +10,14 @@ Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica, co
 
 ## Dupla
 
-Duas empilhadeiras no mesmo galpão, 4 minutos: buscar no estoque, deixar na separação e encher as carretas antes do prazo. Ninguém tem função fixa. O garfo só pega pallet, o clamp só pega bobina, e as duas oficinas nas laterais trocam o equipamento. Pegar e soltar é automático.
+Duas empilhadeiras no mesmo galpão, 4 minutos e até 3 caminhões ao mesmo tempo: buscar no estoque e encher cada caminhão antes que ele saia. Ninguém tem função fixa.
 
-- **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD e setas).
+- **Garfo** pega pallet: encaixe e suba. **Clamp** pega bobina: abrace e suba para prender. No caminhão, baixe para soltar.
+- Pilha de dois: suba até o nível 2 antes de encostar.
+- As duas oficinas nas laterais trocam o equipamento.
+- Nos últimos 12 segundos o caminhão pisca, buzina e conta o tempo para sair.
+
+- **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD com R e F; setas com O e L).
 - **Usar como controle**: botão no menu do celular. Abre a câmera dentro do app, lê o QR code do PC ou da TV e vira o controle. Sem câmera, dá para digitar o código.
 - **Dupla online**: cada um na sua tela. Entra por QR code, código de 4 letras ou link.
 
