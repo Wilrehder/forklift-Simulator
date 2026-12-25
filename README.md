@@ -59,6 +59,8 @@ A cada 2 a 4 carretas, o Jean, líder da expedição, oferece duas missões e vo
 
 Cada partida sorteia a ordem em que as novidades entram, então nenhuma é igual à outra.
 
+Quem já evoluiu começa no fogo: um nível abaixo do que costuma alcançar, com o multiplicador já alto e zero pontos. No menu dá para escolher começar do zero.
+
 ### Celular como controle
 
 No PC, clique em **Usar o celular como controle** e aponte a câmera do celular para o QR code. Os dois precisam estar no mesmo Wi-Fi.
