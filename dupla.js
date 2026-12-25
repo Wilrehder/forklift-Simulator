@@ -64,7 +64,7 @@ function esteira(dt){if(!G.on2){if(N.tempo-G.t>=N.esteira){G.on2=1;ev2('liga',-1
 /* ===== Regras: só no aparelho que manda ===== */
 /* uma carreta nova pede cargas do topo das pilhas, com endereço, como na Ranqueada */
 function pedeCarreta(i){const g=1-G.t/N.tempo,n=g<.12?2:g<.4?2+ale(2):g<.75?3+ale(2):3+ale(3),o=orf.splice(0),trav={},topo={};for(const p of o)p.k=i;
- for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
+ for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c&&!p.be){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
  const L=Object.values(topo).filter(p=>p.niv<=(g<.35?2:3)&&(p.pos-1>>1)<lerp(...N.fundo,g)&&J.every(c=>hypot(p.x-c.F.x,p.z-c.F.z)>5)),b0=ale(2);
  while(o.length<n){const b=(o.length+b0)%2,c=L.filter(p=>!p.c&&p.bob===(Math.random()<.75?b:1-b)),p=c[ale(c.length)]||L.find(p=>!p.c);if(!p)break;p.c=1;o.push(p)}
  for(const p of o){p.c=1;p.k=i;p.on=0;p.urg=0}const D=(N.base+N.porCarga*o.length)*(1-N.aperta*g);TR[i]={s:'in',z:34,v:0,o,d:D,D,ch:[],vg:[0,8],pg:1,tipo:0,ok:0}}
