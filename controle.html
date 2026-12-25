@@ -20,6 +20,7 @@ button{border:0;color:var(--ink);font-size:19px}
 #bar button:active,.p{transform:translateY(3px);filter:brightness(.88)}
 #ac{flex:1;background:#ffd23d!important;line-height:1.1;margin-left:auto}
 #pa{margin-left:auto}
+#pe{position:fixed;inset:0;z-index:1;background:#dfe7ec}#pj{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:min(44vw,62vh,260px);aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 5px #1b253026}#pk{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#7a1fd1;pointer-events:none}#pa2{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:min(42vw,300px);height:min(52vh,210px);border-radius:26px;background:#7a1fd1;color:#fff;font-size:30px;line-height:1.05;box-shadow:0 6px 0 #4d1286;padding:8px}#pa2:active{transform:translateY(4px);box-shadow:none}#pa2.of{opacity:.3}
 #jg{display:grid;place-items:center;padding:0 16px;border-radius:14px;color:#1b1206;font-size:21px}#jg.j1{background:#ff8412}#jg.j2{background:#2f7de0;color:#fff}
 #ac:not([hidden])+#pa{margin-left:0}
 #zona{position:absolute;left:0;top:0;bottom:0;width:50%}
@@ -59,6 +60,7 @@ h1{font-size:36px;line-height:1.05;margin:0 0 6px}#tela p{margin:0 0 16px}
   <div id="zona" aria-label="Volante: arraste para os lados"></div>
   <svg id="vol" viewBox="-50 -50 100 100"><g id="vg"><circle r="41" fill="none" stroke="#1b2530" stroke-width="10"/><circle r="41" fill="none" stroke="#ffffff2e" stroke-width="2"/><path d="M-37 2H37M0 2V37" stroke="#1b2530" stroke-width="9"/><circle r="13" fill="#1b2530"/><path d="M-6-3h4l5-4v14l-5-4h-4z" fill="#fff"/><circle cx="-29" cy="-29" r="11" fill="#b84500"/><circle cx="-29" cy="-30.500" r="10" fill="#ff6a13"/></g></svg>
   <div id="bar"><b id="jg" hidden></b><button id="bu">Buzina</button><button id="ro" hidden>Rota</button><button id="ac" hidden></button><button id="pa">Pausa</button></div>
+  <div id="pe" hidden><div id="pj"><div id="pk"></div></div><button id="pa2"></button></div>
   <div id="rg">
     <div id="gar" aria-label="Garfo: subir e baixar"><div id="gu"><svg viewBox="0 0 24 24"><path d="M12 5l9 12H3z"/></svg></div><b id="gn">1</b><div id="gd"><svg viewBox="0 0 24 24"><path d="M12 19L3 7h18z"/></svg></div></div>
     <div id="ped" aria-label="Pedais"><div id="re">Ré</div><div id="fr">Frente</div></div>
@@ -111,7 +113,7 @@ function recebe(d){fala=performance.now();if(!d)return;
  if(!('m'in d))return;
  document.body.classList.toggle('du',!!d.du);$('jg').hidden=!d.du;if(d.du){$('jg').textContent='Jogador '+d.du;$('jg').className='j'+d.du}
  $('gn').textContent=d.g;$('gu').classList.toggle('on',d.s===1);$('gd').classList.toggle('on',d.s===-1);
- $('ac').hidden=!d.a;$('ac').textContent=d.a||'';$('ro').hidden=!d.r;
+ {const p=!!d.pe;if($('pe').hidden===p){$('pe').hidden=!p;stops.forEach(f=>f())}$('pa2').textContent=d.a||'Ande até o pallet';$('pa2').className=d.a?'':'of'}$('ac').hidden=!d.a||!!d.pe;$('ac').textContent=d.a||'';$('ro').hidden=!d.r;
  leitor(d.l);if(d.p)tela(d.q?d.q[0]:'Escolha uma melhoria',d.q?d.q[1]:'Vale até o fim do turno.',d.p.map((t,i)=>[t,()=>ev('p'+i)]));
  else if(d.m)tela(d.m[0],d.m[1],[[d.m[2],()=>ev('go')]]);else some()}
 /* ===== Comandos ===== */
@@ -127,6 +129,9 @@ function par(el,a,b,campo){let q=null;const mv=e=>{if(e.pointerId!==q)return;con
  el.addEventListener('pointerdown',e=>{if(q!==null)return;q=e.pointerId;try{el.setPointerCapture(q)}catch(x){}mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===q)up()})}
 par($('ped'),$('re'),$('fr'),'y');par($('gar'),$('gd'),$('gu'),'l');
 for(const[b,e]of[['bu','horn'],['ro','rota'],['ac','ok'],['pa','pausa']])$(b).addEventListener('pointerdown',x=>{x.preventDefault();ev(e)});
+// a pé: direcional e um botão de ação
+{let q=null;const el=$('pj'),mv=e=>{if(e.pointerId!==q)return;const r=el.getBoundingClientRect(),R=r.width*.33;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const l=Math.hypot(x,y);if(l>R){x*=R/l;y*=R/l}$('pk').style.transform=`translate(${x}px,${y}px)`;const z=v=>Math.abs(v)<.14?0:v;inp.x=z(x/R);inp.y=z(-y/R);muda()},up=()=>{q=null;$('pk').style.transform='';inp.x=inp.y=0;manda()};stops.push(up);
+ el.addEventListener('pointerdown',e=>{if(q!==null)return;q=e.pointerId;try{el.setPointerCapture(q)}catch(x){}mv(e);e.preventDefault()});el.addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(k,e=>{if(e.pointerId===q)up()});$('pa2').addEventListener('pointerdown',e=>{e.preventDefault();ev('ok')})}
 /* ===== Tela acesa, sem zoom, volta do segundo plano ===== */
 let wl=null;async function acorda(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 addEventListener('pointerup',acorda);

@@ -4,14 +4,15 @@
    daquele jogador e tira() guarda de volta. Só as regras são daqui: duas carretas ao mesmo tempo, com prazo, pontos da dupla e relógio.
    No online, quem cria a sala decide carretas, pontos e tempo; cada aparelho roda a própria máquina, então ela responde na hora. */
 (()=>{
-const VER=5;
+const VER=6;
 /* ===== Números para ajustar =====
    tempo: segundos da partida; prazo de cada carreta: base + porCarga por carga (encurta até o fim, conforme aperta); segunda: segundos de jogo até a 2ª carreta aparecer junto (antes disso é uma por vez); folga: segundos entre uma e outra;
+   calma: segundos do começo em que quase não há pressão, para aprender; pulv: quando chega a carga pulverizada; montou: pontos por entregar ela;
    aviso: segundos finais em que a carreta avisa que vai sair; carga: pontos por carga; cheia: por carga quando fecha; gorjeta: pelo tempo que sobrou;
    esteira: segundos de jogo até a produção ligar; cap: quantas cargas cabem; ritmo: segundos entre uma carga e outra, no começo e no fim;
    guarda: pontos por carga guardada; encheu: pontos perdidos quando a esteira enche;
    perde: carreta que vai embora incompleta; combo: multiplicador máximo; fundo: até que fileira da rua as cargas aparecem, no começo e no fim */
-const N={tempo:300,segunda:195,base:55,porCarga:24,aperta:.25,folga:.8,aviso:15,carga:100,cheia:80,gorjeta:200,perde:150,combo:5,fundo:[4,8],esteira:110,cap:5,ritmo:[15,9.5],guarda:70,encheu:200,estrelas:[2500,6000,11000]};
+const N={tempo:360,segunda:300,calma:110,base:55,porCarga:24,aperta:.4,folga:.8,aviso:15,carga:100,cheia:80,gorjeta:200,perde:150,combo:5,fundo:[4,8],esteira:115,cap:5,ritmo:[21,9],guarda:70,pulv:205,montou:400,encheu:200,estrelas:[2500,6000,11000]};
 const COR=[[0xff8412,'laranja','#ff8412'],[0x2f7de0,'azul','#2f7de0']],CTH=['#0873b5','#c41a79'];
 const FRASES=['Pega bobina!','Pega pallet!','Ajuda nessa carreta!'];
 const ale=n=>Math.random()*n|0,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).slice(0,16);
@@ -24,12 +25,12 @@ const manda=()=>modo!=='conv',local=i=>modo==='coop'||i===eu,eMeu=i=>modo==='coo
 function tira(){const c=J[vez];if(!c)return;Object.assign(c,{F,car,cur,aim,near,stN,latch,dr,drT,drP,drQ,drU,drC,drH,drX,drZ,volt,fina,finaT,tIt,jT,acelr,canta,tb,peT,bomba,bombaT,posD,mira,kBr,eq,troca,trocaP,ofiT,abre,lDir,lT,lF0,lTo,lFloor,inst,reU,reD,reP,reA,reK,reC,reT,hitT,shake,msg,msgT,orb,orbV,wob,wobV,sway,skL,quedas,fum,dmg,time,dk,gps,gpsU,sug,vgE,empA,travaL,camP,camT,camH,camZ,camY,giro,giroV,Sg,entr});Object.assign(c.op,op);vez=-1}
 function bota(i){if(vez===i)return;tira();const c=J[i];({F,car,cur,aim,near,stN,latch,dr,drT,drP,drQ,drU,drC,drH,drX,drZ,volt,fina,finaT,tIt,jT,acelr,canta,tb,peT,bomba,bombaT,posD,mira,kBr,eq,troca,trocaP,ofiT,abre,lDir,lT,lF0,lTo,lFloor,inst,reU,reD,reP,reA,reK,reC,reT,hitT,shake,msg,msgT,orb,orbV,wob,wobV,sway,skL,quedas,fum,dmg,time,dk,gps,gpsU,sug,vgE,empA,travaL,camP,camT,camH,camZ,camY,giro,giroV,Sg,entr}=c);Object.assign(op,c.op);volA=c.volA;vez=i;
  // cada um só enxerga como pedido o que o outro não está carregando; e o outro é um obstáculo
- const o=J[1-i];if(car&&car.k!==dk){dk=car.k;vgE=null}order=ativas2().filter(p=>p!==o.car);dyn=[...G.dyn,corpo(o)];
+ const o=J[1-i];if(car&&car.k!==dk){dk=car.k;vgE=null}order=ativas2().filter(p=>p!==o.car);dyn=[...G.dyn,corpo(o),...J.filter(c=>c.pe).map(c=>solid(c.pe.x,.9,c.pe.z,.6,1.8,.6,{free:1})),...(G.pv.f&&G.pv.f<4?[solid(MO.x,.4,MO.z,1.15,.8,1.15,{free:1})]:[])];
  // com duas carretas, a rota no chão leva à carga da que sai primeiro
  if(!car&&TR.length){const k=prim();if(k>=0&&!(sug&&sug.k===k&&order.includes(sug)&&serve(sug)))sug=order.filter(p=>!p.on&&p.k===k&&serve(p)).sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]||sug}}
 const como=(i,f)=>{const v=vez;bota(i);const s0=st;st='play';try{return f()}finally{st=s0==='play'?'dupla':s0;tira();if(v>=0)bota(v)}};
 const corpo=c=>{const[x,z]=wld(c.F,0,-.72);return solid(x,1.05,z,1.08,2.1,2.36,{free:1,h:c.F.h,col:1})};
-const ativas2=()=>TR.flatMap(t=>t.s==='out'?[]:t.o).concat(orf,(G?.be||[]).filter(p=>p.c===5));
+const ativas2=()=>TR.flatMap(t=>t.s==='out'?[]:t.o).concat(orf,(G?.be||[]).filter(p=>p.c===5),(G?.pv?.src||[]).filter(p=>p&&p.c===5));
 const refaz=()=>{const v=vez;tira();docks();G.dyn=[...dyn,...SOL];if(v>=0)bota(v)};
 
 /* galpão novo: o mesmo da Ranqueada, sem as missões e os níveis */
@@ -38,7 +39,7 @@ function galpao(){load(0);rk=1;turno=1;nf=9;ph=9;at=serie=0;nivR=0;NV={};rm=1;pt
 function zera(){vez=-1;galpao();G={t:N.tempo,p:0,cb:1,ch:0,pe:0,w:[0,1],dyn:[]};evs=[];pausado='';
  J=[0,1].map(i=>({i,op:{...op,gear:0},volA:0,est:{c:0,g:0,t:0,b:0,h:0},g:{t:'',k:'',g:0},ds:0,drop:null,jy:0,ant:null}));
  for(const i of[0,1]){vez=i;F={x:i?-1.2:-5.6,z:20.6,h:PI,v:0,s:0,fh:.055,roll:0,pit:0,sl:0,d:0};eq=i;abre=1;camP=null;skL={};quedas=[];fum=[];near=[];stN=[];giro=giroV=0;Sg=null;tira()}
- poeBe();docks();G.dyn=[...dyn,...SOL]}
+ poeBe();poePv();docks();G.dyn=[...dyn,...SOL]}
 const ev2=(k,j,o)=>{const e={i:++evN,k,j,...o};evs.push(e);if(evs.length>14)evs.shift();toca(e)};
 
 /* ===== Esteira da produção: encostada no lado esquerdo do pátio. Liga no meio da partida. A carga sai da parede, anda até a ponta e espera =====
@@ -46,8 +47,8 @@ const ev2=(k,j,o)=>{const e={i:++evN,k,j,...o};evs.push(e);if(evs.length>14)evs.
 const EX=-26.9,EZ=15.9,EP=1.6,QV=SEP.map((s,i)=>({x:s.x+.35+i*.25,z:24.5,y:0,th:0,of:1,f:1,ap:[s.x+.35+i*.25,20.2],a:'Quadro'}));
 const SOL=[solid(EX-.86,.3,19.2,.2,.6,8.6,{free:1}),solid(EX,.2,23.36,1.7,.4,.16,{free:1}),solid(EX,1.5,14.6,2.6,3,1.3,{free:1})];
 const zE=i=>EZ+(N.cap-1-i)*EP+.35;
-function poeBe(){G.be=[];for(let i=0;i<10;i++){const p={x:999,y:0,z:0,h:0,th:-PI/2,t:i%2?4:0,t0:i%2?4:0,bob:i%2,c:0,k:0,on:0,rua:-9,pos:1,niv:1,of:1,ap:[0,0],a:'Esteira',be:1,sp:[]};G.be.push(p);pals.push(p)}P0=pals;G.fl=[];G.pe2=3;G.on2=0;G.trv=0;G.q=['']}
-const some=p=>Object.assign(p,{x:999,y:0,z:0,h:0,c:0,on:0,sp:[],alvo:null,qd:0});
+function poeBe(){G.be=[];for(let i=0;i<10;i++){const p={x:999,y:0,z:0,h:0,th:-PI/2,t:i%2?4:0,t0:i%2?4:0,bob:i%2,c:0,k:0,on:0,rua:-9,pos:1,niv:1,of:1,ap:[0,0],a:'Esteira',be:1,sp:[]};p.fx={a:p.a,bob:p.bob,th:p.th,rua:-9,pos:1,niv:1};G.be.push(p);pals.push(p)}P0=pals;G.fl=[];G.pe2=3;G.on2=0;G.trv=0;G.q=['']}
+const some=p=>Object.assign(p,p.fx,{x:999,y:0,z:0,h:0,c:0,on:0,sp:[],alvo:null,qd:0});
 const quadros=fora=>QV.filter(v=>!G.be.some(p=>p!==fora&&(p.c===6||p.c===5&&!segura(p))&&hypot(p.x-v.x,p.z-v.z)<1));
 /* igual nos dois aparelhos: onde dá para guardar e por que lado se pega */
 function passoBe(){const q=quadros();for(const p of G.be){if(p.c!==5)continue;p.sp=q;p.k=0;if(p.x<EX+.6){p.th=-PI/2;p.ap=[EX+4.2,p.z]}else if(!segura(p)){const c=J.reduce((a,b)=>hypot(a.F.x-p.x,a.F.z-p.z)<hypot(b.F.x-p.x,b.F.z-p.z)?a:b),a=Math.atan2(p.x-c.F.x,p.z-c.F.z);if(hypot(p.x-c.F.x,p.z-c.F.z)>2.6)p.th=p.bob?a:p.h+round((a-p.h)/(PI/2))*PI/2;p.ap=[p.x-sin(p.th)*3.6,p.z-cos(p.th)*3.6]}}}
@@ -61,25 +62,66 @@ function esteira(dt){if(!G.on2){if(N.tempo-G.t>=N.esteira){G.on2=1;ev2('liga',-1
  if(G.fl.length>=N.cap){G.p=max(0,G.p-N.encheu);G.cb=1;G.trv=9;for(const p of G.fl)if(!J.some(c=>hypot(c.F.x-p.x,c.F.z-p.z)<2))some(p);ev2('encheu',-1,{n:-N.encheu});return}
  const b=Math.random()<.5?1:0,p=G.be.find(p=>!p.c&&p.bob===b)||G.be.find(p=>!p.c);if(!p)return;Object.assign(p,{x:EX,y:0,z:min(EZ-.9,(G.fl.at(-1)?.z??99)-EP),h:0,c:5,on:0,t:p.bob?4+ale(2):ale(4),th:-PI/2});G.fl.push(p);if(G.fl.length===N.cap)ev2('cheia2',-1)}
 
+/* ===== Carga pulverizada: dois produtos no mesmo pallet =====
+   f 0 nada; 1 trazer os dois pallets fechados; 2 bater o pallet, caixa por caixa, a pé; 3 estrechar, andando em volta; 4 levar para a carreta.
+   Quem manda decide tudo; a posição de quem está a pé vem do aparelho dele */
+const MO={x:-10.7,z:19.6},SL=[-13.5,-7.9].map(x=>({x,z:19.6,y:0,th:PI,of:1,f:1,ap:[x,23.6],a:'Montagem'})),NC=8,VT=3,PAR=[[0,1],[0,2],[1,2]],NOMC=['A4','Carta','A3'];
+function poePv(){const p={x:999,y:0,z:0,h:0,th:PI,t:13,t0:13,bob:0,c:0,k:0,on:0,rua:-9,pos:1,niv:1,of:1,ap:[MO.x,23.6],a:'Misto',be:1,pv2:1,sp:[]};p.fx={a:p.a,bob:0,th:PI,rua:-9,pos:1,niv:1};pals.push(p);P0=pals;G.pv={f:0,par:1,quer:[5,3],tem:[0,0],al:[],vt:0,filme:-1,src:[null,null],p,feito:0,q:3}}
+const alvoPv=p=>G.pv.src.indexOf(p);
+function comecaPv(){const V=G.pv,par=ale(3),L=[],topo={},trav={};for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c&&p.rua>=3){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
+ for(const t of PAR[par]){const p=Object.values(topo).filter(p=>p.t===t&&p.niv<=2&&!L.includes(p)).sort((a,b)=>a.pos-b.pos+(a.rua-b.rua)*2)[0];if(!p)return;L.push(p)}
+ const a=3+ale(3);Object.assign(V,{f:1,par,quer:[a,NC-a],tem:[0,0],al:[],vt:0,filme:-1,src:L,feito:1,q:3});for(const p of L){p.c=5;p.k=0;p.on=0;p.sp=[]}V.p.t=V.p.t0=13+par;ev2('pulv',-1);refaz()}
+function passoPv(){const V=G.pv;V.src.forEach((p,i)=>{if(p&&p.c===5){p.sp=[SL[i]];p.k=0}})}
+/* rótulo do botão de ação de cada jogador; vazio quando não há o que fazer */
+function acaoDe(i){const V=G?.pv,c=J[i];if(!V||fase2!=='joga'||pausado)return'';const e=c.pe;
+ if(!e)return V.f&&V.f<4&&!J[1-i].pe&&!c.car&&abs(c.F.v)<.5&&c.F.fh<.6&&hypot(c.F.x-MO.x,c.F.z-MO.z)<6.8?'Descer':'';
+ const n=o=>hypot(e.x-o.x,e.z-o.z),s=[0,1].find(k=>V.src[k]&&V.src[k].c===6&&n(SL[k])<1.75);
+ if(e.cx>=0)return n(MO)<2.15?'Pôr no pallet':s===e.cx?'Devolver':'';if(V.filme===i)return V.vt>=1?'Cortar o filme':'';
+ if(V.f===2&&s!==undefined)return'Pegar caixa';if(V.f===3&&n(MO)<2.15)return'Pegar o filme';return hypot(e.x-c.F.x+sin(c.F.h)*.7,e.z-c.F.z+cos(c.F.h)*.7)<2.3?'Subir':''}
+function acao(i){if(!manda())return rede({e:'acao'});const V=G?.pv,c=J[i],a=V&&acaoDe(i),e=c?.pe;if(!a)return;
+ if(a==='Descer'){const[x,z]=lugar(c);c.F.v=0;c.pe={x,z,h:c.F.h,v:0,a:0,cx:-1,vx:0,vz:0};ev2('desceu',i)}
+ else if(a==='Subir'){c.pe=null;c.camP=null;ev2('subiu',i)}
+ else if(a==='Pegar caixa'){e.cx=[0,1].find(k=>V.src[k]?.c===6&&hypot(e.x-SL[k].x,e.z-SL[k].z)<1.75);ev2('caixa',i)}
+ else if(a==='Devolver'){e.cx=-1;ev2('caixa',i)}
+ else if(a==='Pôr no pallet'){if(V.tem[e.cx]>=V.quer[e.cx]){G.p=max(0,G.p-20);ev2('nao',i,{m:'Já tem '+NOMC[PAR[V.par][e.cx]]+' suficiente. Devolva'});return}V.tem[e.cx]++;V.al.push(e.cx);e.cx=-1;ev2('caixa',i);if(V.al.length>=NC){V.f=3;V.vt=0;ev2('batido',i)}}
+ else if(a==='Pegar o filme'){V.filme=i;V.vt=0;V.an=Math.atan2(e.x-MO.x,e.z-MO.z);V.rs=0;ev2('caixa',i)}
+ else if(a==='Cortar o filme')prontoPv(i)}
+/* um lugar livre ao lado da máquina para descer */
+const lugar=c=>{for(const[a,b]of[[1.15,-.6],[-1.15,-.6],[1.3,.4],[-1.3,.4],[0,-2.4]]){const p=wld(c.F,a,b);if(livreP(...p))return p}return wld(c.F,1.2,-.6)};
+const livreP=(x,z)=>naPlat(x,z)&&!noVao(x,z)&&![...statics,...G.dyn,...J.map(corpo),...pals.filter(p=>p.y<1.6&&p.x<900&&abs(p.x-x)<2&&abs(p.z-z)<2).map(pbox),...(G.pv.f>1&&G.pv.f<4||G.pv.f===1?[solid(MO.x,.4,MO.z,1.15,.8,1.15,{free:1})]:[])].some(o=>o.y0<1.6&&abs(o.cx-x)<o.hx+o.hz+1&&abs(o.cz-z)<o.hx+o.hz+1&&sat({cx:x,cz:z,hx:.24,hz:.24,h:0},o)>0);
+function andaPe(c,dt){const e=c.pe,[x,y]=fase2==='joga'&&!pausado?comando(c.i):[0,0],l=hypot(x,y),k=l>1?1/l:1,vm=e.cx>=0?2.7:3.3;e.vx=damp(e.vx,x*k*vm,14,dt);e.vz=damp(e.vz,-y*k*vm,14,dt);const nx=e.x+e.vx*dt,nz=e.z+e.vz*dt,p0=livreP(e.x,e.z);
+ if(livreP(nx,nz)||!p0){e.x=nx;e.z=nz}else if(livreP(nx,e.z))e.x=nx;else if(livreP(e.x,nz))e.z=nz;const v=hypot(e.vx,e.vz);if(v>.25)e.h=wrap(e.h+wrap(Math.atan2(e.vx,e.vz)-e.h)*(1-Math.exp(-14*dt)));e.v=clamp(v/2.6,0,1);e.a+=v*dt*3.1;c.F.v=0;c.canta=c.dr=0;c.jy=0}
+/* filme: conta as voltas; muito colado no pallet e correndo, rasga */
+function passoFilme(dt){const V=G.pv;if(!V.f){if(!V.feito&&N.tempo-G.t>=N.pulv)comecaPv();return}
+ if(V.f===1&&V.src.every(p=>p.c===6)){V.f=2;ev2('monta',-1)}
+ if(V.f===3&&V.filme>=0){const e=J[V.filme].pe;if(!e){V.filme=-1;return}const r=hypot(e.x-MO.x,e.z-MO.z),a=Math.atan2(e.x-MO.x,e.z-MO.z),d=wrap(a-V.an);if(r<3.2){if(!V.sen&&abs(d)>.02)V.sen=sign(d);V.vt=max(0,V.vt+d*(V.sen||1)/(2*PI));if(V.vt<.02)V.sen=0;
+   const w=abs(d)/dt;V.wm=damp(V.wm||0,w,6,dt);V.rs=V.wm>2.75?V.rs+dt:0;if(V.rs>.55){V.rs=-1;V.vt=max(0,V.vt-.6);ev2('rasgou',V.filme)}}V.an=a;if(V.vt>=VT)prontoPv(V.filme)}}
+function prontoPv(i){const V=G.pv,p=V.p;V.q=min(VT,V.vt);V.filme=-1;V.f=4;Object.assign(p,{x:MO.x,y:0,z:MO.z,h:0,c:1,on:0,th:PI,alvo:null,zc:undefined,desm:0});const k=TR.findIndex(t=>t.s==='on'&&t.d>12);if(k>=0){p.k=k;TR[k].o.push(p);TR[k].d+=45;TR[k].D=max(TR[k].D,TR[k].d)}else{p.k=0;orf.push(p)}
+ for(const s of V.src)if(s&&s.c===6)guarda(s,1);ev2('estrechou',i,{q:round(V.q*10)/10});refaz()}
+/* pallet frouxo desmonta na curva: volta para a montagem com metade das caixas */
+function desmonta(){const V=G.pv,p=V.p;for(const t of TR)t.o=t.o.filter(q=>q!==p);orf=orf.filter(q=>q!==p);some(p);const n=NC>>1;V.f=2;V.vt=0;V.sen=0;V.al=[];V.tem=[0,0];for(let i=0;i<n;i++){const k=V.tem[0]<V.quer[0]&&(i%2===0||V.tem[1]>=V.quer[1])?0:1;V.tem[k]++;V.al.push(k)}for(const[i,s]of V.src.entries())if(s&&!segura(s)){repo=repo.filter(q=>q!==s);Object.assign(s,{x:SL[i].x,z:SL[i].z,y:0,h:0,c:6,on:0})}ev2('desmontou',-1);refaz()}
+function sacode(c,dt){const p=c.car;if(!p?.pv2){return}const q=G.pv.q;if(q>=VT)return;const lat=abs(c.F.v*c.F.v*tan(c.F.s)/1.35);p.desm=max(0,(p.desm||0)+(max(0,lat-(2+q*2.4))*.16+max(0,abs(c.F.sl)-.12)*1.2-.12)*dt);c.wob=clamp(c.wob+sin(performance.now()*.02)*p.desm*.03,-.24,.24);if(p.desm>.45&&(c.avD||0)<performance.now()){c.avD=performance.now()+1500;if(eMeu(c.i))avisa('O pallet está abrindo! Devagar','no',c.i)}
+ if(p.desm>=1){p.desm=0;como(c.i,()=>derruba(1))}}
+
 /* ===== Regras: só no aparelho que manda ===== */
 /* uma carreta nova pede cargas do topo das pilhas, com endereço, como na Ranqueada */
-function pedeCarreta(i){const g=1-G.t/N.tempo,n=g<.12?2:g<.4?2+ale(2):g<.75?3+ale(2):3+ale(3),o=orf.splice(0),trav={},topo={};for(const p of o)p.k=i;
+function pedeCarreta(i){const dc=N.tempo-G.t,g=clamp((dc-N.calma)/(N.tempo-N.calma),0,1),n=dc<N.calma?2:g<.35?2+ale(2):g<.7?3+ale(2):4+ale(2),o=orf.splice(0),trav={},topo={};for(const p of o)p.k=i;
  for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c&&!p.be){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
  const L=Object.values(topo).filter(p=>p.niv<=(g<.35?2:3)&&(p.pos-1>>1)<lerp(...N.fundo,g)&&J.every(c=>hypot(p.x-c.F.x,p.z-c.F.z)>5)),b0=ale(2);
  while(o.length<n){const b=(o.length+b0)%2,c=L.filter(p=>!p.c&&p.bob===(Math.random()<.75?b:1-b)),p=c[ale(c.length)]||L.find(p=>!p.c);if(!p)break;p.c=1;o.push(p)}
- for(const p of o){p.c=1;p.k=i;p.on=0;p.urg=0}const D=(N.base+N.porCarga*o.length)*(1-N.aperta*g);TR[i]={s:'in',z:34,v:0,o,d:D,D,ch:[],vg:[0,8],pg:1,tipo:0,ok:0}}
+ for(const p of o){p.c=1;p.k=i;p.on=0;p.urg=0}const D=(N.base+N.porCarga*o.length)*(dc<N.calma?1.7:1-N.aperta*g);TR[i]={s:'in',z:34,v:0,o,d:D,D,ch:[],vg:[0,8],pg:1,tipo:0,ok:0}}
 const segura=p=>J.find(c=>c.car===p),livre2=i=>J.every(c=>abs(c.F.x-TX[i])>3.35||c.F.z<ZI-2.2);
-function saiCarreta(i,ok){const t=TR[i];t.s='out';t.v=0;t.ok=ok;for(const p of t.o)if(!p.on){const c=segura(p);if(c){p.k=1-i;(TR[1-i].s==='on'||TR[1-i].s==='in'?TR[1-i].o:orf).push(p)}else guarda(p,0)}
+function saiCarreta(i,ok){const t=TR[i];t.s='out';t.v=0;t.ok=ok;for(const p of t.o)if(!p.on){const c=segura(p);if(c){p.k=1-i;(TR[1-i].s==='on'||TR[1-i].s==='in'?TR[1-i].o:orf).push(p)}else if(p.pv2){p.k=1-i;orf.push(p)}else guarda(p,0)}
  t.o=t.o.filter(p=>p.on);for(const p of t.o){p.alvo=null;p.zc=p.z}
  for(const p of pals)if(p.c&&!p.on&&!segura(p)&&p.k!==i&&!p.be&&p.x<900&&naCarreta(p.x,p.z,i))Object.assign(p,end(p.rua,p.pos,p.niv),{h:0});
  if(ok){const n=t.o.length,g=round((N.cheia*n+N.gorjeta*max(0,t.d)/t.D)/10)*10*G.cb;G.p+=g;G.ch++;ev2('cheia',-1,{d:i,n:g});G.cb=min(N.combo,G.cb+1)}else{G.p=max(0,G.p-N.perde);G.pe++;G.cb=1;ev2('perdeu',-1,{d:i,n:-N.perde})}refaz()}
 /* a carreta anda igual nos dois aparelhos */
 function andaCarreta(t,i,dt){if(t.s==='in'){t.z=max(0,t.z-clamp(t.z*1.6,.05,14)*dt);if(t.z<.02&&manda()){t.z=0;t.s='on';refaz();ev2('chega',-1,{d:i})}}else if(t.s==='out'){t.v=min(12,t.v+4*dt);t.z+=t.v*dt;for(const p of t.o)p.z=(p.zc??p.z)+t.z}}
 const maxC=()=>N.tempo-G.t<N.segunda?1:2;
-function regras(dt){esteira(dt);const m0=maxC();G.t=max(0,G.t-dt);rm=1;const mx=maxC();if(mx>m0)ev2('duas',-1);let na=TR.filter(t=>t.s==='in'||t.s==='on').length;
+function regras(dt){esteira(dt);passoFilme(dt);const m0=maxC();G.t=max(0,G.t-dt);rm=1;const mx=maxC();if(mx>m0)ev2('duas',-1);let na=TR.filter(t=>t.s==='in'||t.s==='on').length;
  TR.forEach((t,i)=>{if(t.s==='off'){if((G.w[i]-=dt)<=0&&G.t>14&&na<mx){na++;pedeCarreta(i)}return}andaCarreta(t,i,dt);
   if(t.s==='on'){const a=t.d;t.d-=dt;if(a>N.aviso&&t.d<=N.aviso)ev2('aviso',-1,{d:i});if(livre2(i)||t.d<-5){if(t.o.every(p=>p.on&&!p.alvo))saiCarreta(i,1);else if(t.d<=0)saiCarreta(i,0)}else if(t.d<=0&&a>0)ev2('saia',-1,{d:i})}
-  else if(t.s==='out'&&t.z>30){for(const p of t.o)guarda(p,1);TR[i]=semVaga();G.w[i]=2.5}});
+  else if(t.s==='out'&&t.z>30){for(const p of t.o)p.be?(some(p),G.pv.f=0):guarda(p,1);TR[i]=semVaga();G.w[i]=2.5}});
  // o estoque se repõe longe dos dois
  repo=repo.filter(p=>{if(segura(p))return 1;const c=end(p.rua,p.pos,p.niv);if(J.some(j=>hypot(c.x-j.F.x,c.z-j.F.z)<7||p.x<900&&hypot(p.x-j.F.x,p.z-j.F.z)<4))return 1;Object.assign(p,c,{h:0,c:0,on:0,t:p.t0,alvo:null,zc:undefined});return 0});
  if(G.t<=0){fase2='fim';ev2('fim',-1);mostraFim()}}
@@ -88,20 +130,22 @@ function regras(dt){esteira(dt);const m0=maxC();G.t=max(0,G.t-dt);rm=1;const mx=
 const orig={};
 const troco={
  passoTurno(){},perdeVida(){},
+ // a pé: câmera parada de frente para a parede, então o direcional vale para a tela
+ camera(dt){const c=J[vez],e=c?.pe;if(!e)return orig.camera(dt);const v=VW?VW[2]/VW[3]:innerWidth/innerHeight,al=v<.8,X=e.x*.65+MO.x*.35,z=e.z*.65+MO.z*.35,E=[X,al?10.4:8.4,z+(al?9.2:8.4)],A=[X,.7,z-.4];camP=camP?camP.map((q,i)=>damp(q,E[i],7,dt)):E;camT=camT&&camP?camT.map((q,i)=>damp(q,A[i],7,dt)):A;return{e:camP,t:camT,fov:(al?54:44)*PI/180,off:al?.12:.02}},
  rotaT(){if(car&&car.c===5){const q=car.sp||[];return q.length?q.map(s=>rota(s)).sort((a,b)=>a.d-b.d)[0]:null}return orig.rotaT()},
- largouD(p){const s=(p.sp||[]).find(s=>hypot(p.x-s.x,p.z-s.z)<.75);cur=null;if(!s){if(eMeu(vez))say('Guarde num quadro laranja',2.2);if(!manda())largou('s',p);return}
-  Object.assign(p,{x:s.x,z:s.z,y:0,h:round(p.h/(PI/2))*PI/2,c:6,qd:7,sp:[]});if(manda()){G.p+=N.guarda;J[vez].est.g++;ev2('guardou',vez,{n:N.guarda})}else{largou('g',p);sfx('ok')}},
+ largouD(p){const s=(p.sp||[]).find(s=>hypot(p.x-s.x,p.z-s.z)<.75);cur=null;if(!s&&!p.be){Object.assign(p,end(p.rua,p.pos,p.niv),{h:0});if(eMeu(vez))say('Leve os pallets para a montagem',2.2);if(!manda())largou('c',p);return}if(!s){if(eMeu(vez))say('Guarde num quadro laranja',2.2);if(!manda())largou('s',p);return}
+  Object.assign(p,{x:s.x,z:s.z,y:0,h:round(p.h/(PI/2))*PI/2,c:6,qd:7,sp:[]});if(!p.be){if(manda())ev2('trouxe',vez);else largou('g',p);return}if(manda()){G.p+=N.guarda;J[vez].est.g++;ev2('guardou',vez,{n:N.guarda})}else{largou('g',p);sfx('ok')}},
  // batida: só o tranco do motor; se foi no colega, conta como trombada
- batR(v,t){const o=J[1-vez],c=J[vez],n=hypot(o.F.x-F.x,o.F.z-F.z)<3.9;if(!n)return;const agora=performance.now();if(agora-(G.tb||0)<900)return;G.tb=agora;if(local(o.i)){o.F.v*=.35;o.shake=.22}if(manda()){c.est.b++;o.est.b++;ev2('tromba',c.i)}else{rede({e:'tromba'});sfx('bump',2)}},
+ batR(v,t){const o=J[1-vez],c=J[vez];if(o.pe&&hypot(o.pe.x-F.x,o.pe.z-F.z)<3.3){if(manda()){G.p=max(0,G.p-100);ev2('pedestre',vez)}else rede({e:'pedestre'});return}const n=hypot(o.F.x-F.x,o.F.z-F.z)<3.9;if(!n)return;const agora=performance.now();if(agora-(G.tb||0)<900)return;G.tb=agora;if(local(o.i)){o.F.v*=.35;o.shake=.22}if(manda()){c.est.b++;o.est.b++;ev2('tromba',c.i)}else{rede({e:'tromba'});sfx('bump',2)}},
  pop(n,t){avisa((n?(n<0?'−':'+')+abs(n)+' ':'')+t,n<0?'no':n?'ok':'',vez)},
  ponto(n,t,k){if(k!=='m')return;n=min(30,max(10,round(n/50)*10));if(manda())G.p+=n;else rede({e:'pt',n});if(eMeu(vez))avisa('+'+n+' '+t,'ok',vez)},
- entregaR(p){vgE=null;tIt=0;entr++;drQ=drC=0;drU=null;p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];if(manda()){const n=N.carga*G.cb;G.p+=n;J[vez].est.c++;ev2('carrega',vez,{d:p.k,n})}else{largou('e',p);sfx('ok')}
+ entregaR(p){vgE=null;tIt=0;entr++;if(p.pv2&&manda()){G.p+=N.montou;ev2('entregouPv',vez,{n:N.montou})}drQ=drC=0;drU=null;p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];if(manda()){const n=N.carga*G.cb;G.p+=n;J[vez].est.c++;ev2('carrega',vez,{d:p.k,n})}else{largou('e',p);sfx('ok')}
   if(TR[p.k].o.every(q=>q.on||q===p))say('Última carga! Dê ré para liberar a carreta',2.4)},
  settle(p){if(p.c===5)return largouD(p);const na=naCarreta(p.x,p.z,p.k)&&TR[p.k].s==='on';orig.settle(p);if(!na&&!manda())largou('s',p)},
- derruba(l){const p=car;orig.derruba(l);if(p?.be)some(p);if(p&&!manda())largou('c',p)}};
+ derruba(l){const p=car;const s=p&&alvoPv(p)>=0;orig.derruba(l);if(s)p.c=5;if(p?.pv2){if(manda())desmonta();else some(p)}else if(p?.be)some(p);if(p?.be)say(p.pv2?'Desmontou! Bata o pallet de novo':'A carga caiu',2.5);if(p&&!manda())largou('c',p)}};
 function largou(k,p){const c=J[eu],r=v=>round(v*100)/100;c.drop=[++c.ds,k,P0.indexOf(p),r(p.x),r(p.y),r(p.z),r(p.h)];p.meu=performance.now()+700}
-const instala=()=>{if(orig.on)return;orig.on=1;for(const k in troco)orig[k]={passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba}[k];({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba}=troco)},
- desinstala=()=>{if(!orig.on)return;orig.on=0;({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba}=orig)};
+const instala=()=>{if(orig.on)return;orig.on=1;for(const k in troco)orig[k]={passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}[k];({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=troco)},
+ desinstala=()=>{if(!orig.on)return;orig.on=0;({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=orig)};
 
 /* um passo do motor para um jogador, só com os comandos dele */
 const TK=['w','a','s','d','r','f','arrowup','arrowdown','arrowleft','arrowright'];
@@ -126,6 +170,17 @@ function toca(e){const M=e.j>=0&&eMeu(e.j);
  else if(e.k==='chega')soa('alerta')
  else if(e.k==='aviso'){soa('horn');avisa(`Carreta ${e.d+1} vai sair!`,'f')}
  else if(e.k==='saia'){soa('horn');avisa('Saiam da carreta!','no')}
+ else if(e.k==='pulv'){soa('sirene');const V=G.pv;avisa('Carga pulverizada! Tragam os 2 pallets marcados para a montagem','f')}
+ else if(e.k==='trouxe'){soa('set')}
+ else if(e.k==='monta'){soa('alerta');avisa('Agora um desce e bate o pallet','f')}
+ else if(e.k==='desceu'||e.k==='subiu'){soa('marcha');const c=J[e.j];if(c)c.camP=null}
+ else if(e.k==='caixa'){if(M)soa('set')}
+ else if(e.k==='batido'){soa('ok');avisa('Pallet batido! Agora passe o filme em volta','ok')}
+ else if(e.k==='rasgou'){soa('crash');avisa('O filme rasgou! Afaste um pouco do pallet','no',e.j)}
+ else if(e.k==='estrechou'){soa('win');avisa(e.q>=VT?'Estrechado no capricho! Levem para a carreta':'Filme com '+String(e.q).replace('.',',')+' voltas: cuidado na curva!',e.q>=VT?'ok':'no')}
+ else if(e.k==='desmontou'){soa('crash');avisa('O pallet desmontou! Batam de novo','no')}
+ else if(e.k==='entregouPv')avisa('Pulverizada entregue! +'+e.n,'ok')
+ else if(e.k==='pedestre'){soa('horn');avisa('Cuidado com o pedestre! −100','no')}
  else if(e.k==='guardou'){if(M)avisa('+'+e.n+' Guardou','ok',e.j);soa('ok')}
  else if(e.k==='liga'){soa('sirene');avisa('A produção ligou! Guardem o que sair da esteira','f')}
  else if(e.k==='cheia2'){soa('alerta');avisa('A esteira está cheia!','no')}
@@ -157,13 +212,13 @@ async function abreCel(s){if(s.p&&!s.p.destroyed)return;s.er='';try{await carreg
  p.on('connection',c=>{c.on('open',()=>{const v=s.c;s.c=c;if(v&&v!==c){try{v.send({fora:2})}catch(e){}setTimeout(()=>v.close(),400)}Object.assign(s,{on:true,n:0,u:'',t:performance.now(),x:0,y:0});soa('ok');if(pausado==='cel'+s.i)pausa('');pinta()});
   c.on('data',d=>{if(s.c===c&&d)leCel(s,d)});c.on('close',()=>{if(s.c===c)caiCel(s)})})}
 function caiCel(s){if(!s.on)return;Object.assign(s,{on:false,c:null,x:0,y:0});if(fase2==='joga'||fase2==='conta')pausa('cel'+s.i);pinta()}
-function leCel(s,d){s.t=performance.now();if(d.e){if(d.e==='horn')buz(s.i);else if(d.e==='pausa')pausa(pausado?'':'menu');else if(d.e==='sai')s.x=s.y=s.l=0;else if(d.e==='go')botaoCel(s);return}
+function leCel(s,d){s.t=performance.now();if(d.e){if(d.e==='horn')buz(s.i);else if(d.e==='ok')acao(s.i);else if(d.e==='pausa')pausa(pausado?'':'menu');else if(d.e==='sai')s.x=s.y=s.l=0;else if(d.e==='go')botaoCel(s);return}
  if(!(d.n>s.n))return;s.n=d.n;s.x=clamp(+d.x||0,-1,1);s.y=clamp(+d.y||0,-1,1);s.l=clamp(+d.l||0,-1,1);if(s.l)s.lp=s.l}
 function botaoCel(s){if(tela==='coop'){if(CEL.every(c=>c.on))comeca()}else if(tela==='pausa')pausa('');else if(tela==='fim')comeca()}
 function treme2(i,v){if(modo==='coop'){const c=CEL[i];if(c?.on)try{c.c.send({b:v})}catch(e){}}else if(i===eu)try{treme(v);navigator.vibrate?.(v)}catch(e){}}
 setInterval(()=>{if(modo!=='coop')return;const n=performance.now();for(const s of CEL){if(!s.on)continue;if(n-s.t>450)s.x=s.y=s.l=0;if(n-s.t>4500){const c=s.c;caiCel(s);try{c.close()}catch(e){}continue}
  const m=tela==='coop'?['Você é o Jogador '+(s.i+1),'Sua máquina é a '+COR[s.i][1]+'. '+(CEL.every(c=>c.on)?'Os dois estão prontos!':'Esperando o outro jogador ler o QR code.'),CEL.every(c=>c.on)?'Começar':'Esperando']:tela==='pausa'?['Pausa','Olhe para a tela do jogo.','Continuar']:tela==='fim'?['Fim da partida',G.p+' pontos da dupla.','Jogar de novo']:0,
-  o={g:J[s.i]?.nv||1,s:J[s.i]&&fase2==='joga'?J[s.i].g.g:0,r:0,a:'',m,p:0,l:0,du:s.i+1},j=JSON.stringify(o);if(j!==s.u||n-s.h>1000){s.u=j;s.h=n;try{s.c.send(o)}catch(e){}}}},100);
+  o={g:J[s.i]?.nv||1,s:J[s.i]&&fase2==='joga'?J[s.i].g.g:0,r:0,a:J[s.i]&&G?acaoDe(s.i):'',pe:J[s.i]?.pe&&!m?1:0,m,p:0,l:0,du:s.i+1},j=JSON.stringify(o);if(j!==s.u||n-s.h>1000){s.u=j;s.h=n;try{s.c.send(o)}catch(e){}}}},100);
 
 /* ===== Sala online ===== */
 const ALF='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let sP=null,sC=null,sala='',sErr='',vivo=0,ouvi=-1,tentou=0,queda=0,ordemS=0,remoto=null;
@@ -192,27 +247,27 @@ function denovo(){sC=null;if(modo!=='conv')return;if(++tentou>6){if(!fase2){sErr
 function caiu(){sC=null;prontos[1-eu]=false;if(fase2==='joga'||fase2==='conta'){queda=performance.now();if(manda())pausa('rede');else{pausado='rede';vai('pausa')}}if(modo==='conv'){tentou=0;denovo()}pinta()}
 /* o que o convidado manda: a própria máquina e os botões */
 function ouveC(d){vivo=performance.now();if(d.e){if(d.e==='horn')buz(1);else if(d.e==='fala')ev2('fala',1,{n:clamp(d.n|0,0,2)});else if(d.e==='pronto'){prontos[1]=!!d.v;pinta();juntos()}else if(d.e==='pausa')pausa(pausado?'':'menu');else if(d.e==='tchau')caiu();
-  else if(d.e==='mundo')mandaMundo();else if(d.e==='pt'&&G)G.p+=clamp(d.n|0,0,30);else if(d.e==='troca'&&J[1])J[1].est.t++;else if(d.e==='tromba'&&J[1]){J[0].est.b++;J[1].est.b++;J[0].F.v*=.35;J[0].shake=.22;ev2('tromba',1)}return}
+  else if(d.e==='mundo')mandaMundo();else if(d.e==='acao')acao(1);else if(d.e==='pedestre'&&G){G.p=max(0,G.p-100);ev2('pedestre',1)}else if(d.e==='pt'&&G)G.p+=clamp(d.n|0,0,30);else if(d.e==='troca'&&J[1])J[1].est.t++;else if(d.e==='tromba'&&J[1]){J[0].est.b++;J[1].est.b++;J[0].F.v*=.35;J[0].shake=.22;ev2('tromba',1)}return}
  if(!(d.i>ouvi))return;ouvi=d.i;if(d.r!==rodada||!J[1])return;leRemoto(1,d);const c=J[1],q=d.dp;
- if(Array.isArray(q)&&q[0]>c.ds){c.ds=q[0];const p=P0[q[2]];if(p&&segura(p)!==J[0]&&(p.c===1||p.c===5)&&!p.on){c.car=null;if(q[1]==='c')p.be?some(p):Object.assign(p,end(p.rua,p.pos,p.niv),{h:0});else{Object.assign(p,{x:+q[3]||0,y:+q[4]||0,z:+q[5]||0,h:+q[6]||0});if(q[1]==='e'&&TR[p.k].s==='on'&&TR[p.k].o.includes(p)&&naCarreta(p.x,p.z,p.k))como(1,()=>{dk=p.k;p.y=0;entregaR(p)});else if(q[1]==='g'&&p.c===5)como(1,()=>{p.sp=quadros(p);largouD(p)})}}}
+ if(Array.isArray(q)&&q[0]>c.ds){c.ds=q[0];const p=P0[q[2]];if(p&&segura(p)!==J[0]&&(p.c===1||p.c===5)&&!p.on){c.car=null;if(q[1]==='c')p.pv2?desmonta():p.be?some(p):Object.assign(p,end(p.rua,p.pos,p.niv),{h:0});else{Object.assign(p,{x:+q[3]||0,y:+q[4]||0,z:+q[5]||0,h:+q[6]||0});if(q[1]==='e'&&TR[p.k].s==='on'&&TR[p.k].o.includes(p)&&naCarreta(p.x,p.z,p.k))como(1,()=>{dk=p.k;p.y=0;entregaR(p)});else if(q[1]==='g'&&p.c===5)como(1,()=>{p.sp=quadros(p);largouD(p)})}}}
  const p=d.cr>=0?P0[d.cr]:null;if(!p){const s=c.car;c.car=null;if(s&&!s.on&&d.ds===c.ds){if(s.be)s.y=0;else if(s.c===1)Object.assign(s,end(s.rua,s.pos,s.niv),{h:0})}}else if((p.c===1||p.c===5)&&!p.on&&J[0].car!==p&&d.ds===c.ds)c.car=p}
 /* a pose de uma máquina, que cada lado manda ao outro */
-const pose=c=>{const r=(v,k=1000)=>round((v||0)*k)/k,f=c.F;return{x:r(f.x),z:r(f.z),h:r(f.h),v:r(f.v),s:r(f.s),sl:r(f.sl),fh:r(f.fh),eq:c.eq,ab:r(c.abre,100),tc:r(c.troca,100),w:r(c.volA,100),dr:r(c.dr,100),jy:r(c.jy,100),cr:c.car?P0.indexOf(c.car):-1}};
-function leRemoto(i,d){const f=(v,a=1e4)=>clamp(Number.isFinite(+v)?+v:0,-a,a);remoto={x:f(d.x,400),z:f(d.z,400),h:f(d.h),v:f(d.v,14),s:f(d.s,1.3),sl:f(d.sl,2),fh:clamp(f(d.fh),0,4),eq:d.eq?1:0,ab:f(d.ab,1),tc:f(d.tc,2),w:f(d.w,1),dr:f(d.dr,1),jy:f(d.jy,1),t:performance.now()}}
+const pose=c=>{const r=(v,k=1000)=>round((v||0)*k)/k,f=c.F;return{x:r(f.x),z:r(f.z),h:r(f.h),v:r(f.v),s:r(f.s),sl:r(f.sl),fh:r(f.fh),eq:c.eq,ab:r(c.abre,100),tc:r(c.troca,100),w:r(c.volA,100),dr:r(c.dr,100),jy:r(c.jy,100),cr:c.car?P0.indexOf(c.car):-1,pe:c.pe?[r(c.pe.x,100),r(c.pe.z,100),r(c.pe.h,100),r(c.pe.v,100),c.pe.cx]:0}};
+function leRemoto(i,d){const f=(v,a=1e4)=>clamp(Number.isFinite(+v)?+v:0,-a,a);remoto={x:f(d.x,400),z:f(d.z,400),h:f(d.h),v:f(d.v,14),s:f(d.s,1.3),sl:f(d.sl,2),fh:clamp(f(d.fh),0,4),eq:d.eq?1:0,ab:f(d.ab,1),tc:f(d.tc,2),w:f(d.w,1),dr:f(d.dr,1),jy:f(d.jy,1),t:performance.now()};const c=J[i],q=d.pe;if(manda()){if(c.pe&&Array.isArray(q))c.pe.r=[f(q[0],400),f(q[1],400),f(q[2]),f(q[3],1)]}else if(Array.isArray(q)){c.pe=c.pe||{x:q[0],z:q[1],h:q[2],v:0,a:0,cx:-1};c.pe.r=q;c.pe.cx=q[4]}else c.pe=null}
 /* o estoque inteiro, uma vez por partida, para os dois galpões ficarem iguais */
 const mandaMundo=()=>G&&rede({k:'m',r:rodada,l:P0.filter(p=>!p.be).map(p=>[p.rua,p.pos,p.niv,p.t0])});
 /* o que quem criou a sala manda: carretas, cargas fora do lugar, pontos e a própria máquina */
 function estado(ja){const n=performance.now();if(!sC?.open||!ja&&n-tEnv<48)return;tEnv=n;const r=(v,k=100)=>round((v||0)*k)/k;
- rede({k:'s',i:++ordemS,f:fase2,r:rodada,pz:pausado,ct:cont,pr:prontos,nm:nomes,...(G?{t:r(G.t),p:G.p,cb:G.cb,ch:G.ch,pe:G.pe,c:TR.map(t=>[t.s,r(t.z),r(t.v),r(t.d),r(t.D),t.ok|0,t.o.map(p=>P0.indexOf(p))]),of:orf.map(p=>P0.indexOf(p)),l:P0.map((p,i)=>p.c?[i,p.c,p.k|0,p.on|0,r(p.x),r(p.y),r(p.zc??p.z),r(p.h),p.be?p.t:-1]:0).filter(Boolean),j:pose(J[0]),es:J.map(c=>c.est),ak:J[1].ds,es2:[G.on2,G.fl.length,r(G.trv)]}:{}),e:evs.slice(-10)})}
+ rede({k:'s',i:++ordemS,f:fase2,r:rodada,pz:pausado,ct:cont,pr:prontos,nm:nomes,...(G?{t:r(G.t),p:G.p,cb:G.cb,ch:G.ch,pe:G.pe,c:TR.map(t=>[t.s,r(t.z),r(t.v),r(t.d),r(t.D),t.ok|0,t.o.map(p=>P0.indexOf(p))]),of:orf.map(p=>P0.indexOf(p)),l:P0.map((p,i)=>p.c?[i,p.c,p.k|0,p.on|0,r(p.x),r(p.y),r(p.zc??p.z),r(p.h),p.be?p.t:-1]:0).filter(Boolean),j:pose(J[0]),es:J.map(c=>c.est),ak:J[1].ds,es2:[G.on2,G.fl.length,r(G.trv)],pv:[G.pv.f,G.pv.par,G.pv.quer,G.pv.tem,G.pv.al,r(G.pv.vt),G.pv.filme,G.pv.src.map(p=>P0.indexOf(p)),r(G.pv.q)],eu2:J[1].pe?[r(J[1].pe.x),r(J[1].pe.z),r(J[1].pe.h),J[1].pe.cx]:0}:{}),e:evs.slice(-10)})}
 function ouveA(d){vivo=performance.now();if(d.k==='cheia'||d.k==='ver'){sErr=d.k==='cheia'?'Essa sala já tem dois jogadores.':'Os dois aparelhos estão com versões diferentes. Feche e abra o jogo nos dois.';const p=sP;sP=sC=null;setTimeout(()=>p?.destroy(),300);return pinta()}
  if(d.k==='tchau'){sErr='Seu colega fechou a sala.';sC=null;try{sP?.destroy()}catch(e){}sP=null;fase2='';vai('sala');return}
- if(d.k==='m'){if(d.r===rodada&&mundoR===rodada)return;rodada=d.r;zera();tira();pals=d.l.map(q=>({...end(q[0],q[1],q[2]),t:q[3],t0:q[3],c:0,h:0}));poeBe();mundoR=rodada;evV=evV0;ouvi=0;acorda2();return}
+ if(d.k==='m'){if(d.r===rodada&&mundoR===rodada)return;rodada=d.r;zera();tira();pals=d.l.map(q=>({...end(q[0],q[1],q[2]),t:q[3],t0:q[3],c:0,h:0}));poeBe();poePv();mundoR=rodada;evV=evV0;ouvi=0;acorda2();return}
  if(d.k!=='s'||!(d.i>ordemS))return;ordemS=d.i;
  if(d.t!==undefined&&(d.r!==mundoR)){const n=performance.now();if(n-pedM>600){pedM=n;evV0=d.e.length?d.e.at(-1).i:0;rede({e:'mundo'})}return}
  const f0=fase2,pz0=pausado,pr0=''+prontos+nomes;fase2=d.f;pausado=d.pz;cont=d.ct;prontos=d.pr;nomes=d.nm;
  if(d.t!==undefined){Object.assign(G,{t:d.t,p:d.p,cb:d.cb,ch:d.ch,pe:d.pe});const c=J[1],n=performance.now(),vi=new Set();let muda=0;leRemoto(0,d.j);J[0].car=d.j.cr>=0?P0[d.j.cr]:null;d.es.forEach((e,i)=>J[i].est=e);if(c.drop&&d.ak>=c.drop[0])c.drop=null;
   for(const q of d.l){const p=P0[q[0]];if(!p)continue;vi.add(p);p.c=q[1];p.k=q[2];if(p===c.car||p.meu>n)continue;p.on=q[3];if(p!==J[0].car){if(!p.alvo||!p.on){p.x=q[4];p.y=q[5];p.z=q[6]}p.zc=p.be?undefined:q[6];p.h=q[7];if(p.be&&q[8]>=0)p.t=q[8]}}
-  [G.on2,G.nf,G.trv]=d.es2;
+  [G.on2,G.nf,G.trv]=d.es2;{const V=G.pv,q=d.pv,f0=V.f;Object.assign(V,{f:q[0],par:q[1],quer:q[2],tem:q[3],al:q[4],vt:q[5],filme:q[6],src:q[7].map(i=>P0[i]||null),q:q[8]});if(f0!==V.f)muda=1;if(V.f===4&&V.p.x<900)V.p.th=PI;const m=d.eu2;if(m){if(!c.pe){c.pe={x:m[0],z:m[1],h:m[2],v:0,a:0,vx:0,vz:0};c.camP=null}c.pe.cx=m[3]}else if(c.pe){c.pe=null;c.camP=null}}
   for(const p of P0)if(p.c&&!vi.has(p)&&!(p.meu>n)){if(p===c.car)c.car=null;if(p.be){some(p);continue}Object.assign(p,end(p.rua,p.pos,p.niv),{h:0,c:0,on:0,t:p.t0,alvo:null,zc:undefined})}
   // os dois pegaram a mesma carga ao mesmo tempo: fica com quem criou a sala
   if(c.car&&(c.car===J[0].car||c.car.on)){if((c.neg=(c.neg||0)+1)>8)c.car=null}else c.neg=0;
@@ -231,12 +286,12 @@ function acorda2(){if(!DU.on){eqAnt=eq0;camAnt=cam;instala()}DU.on=true;remoto=n
 let wl=null;async function wake(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 function pausa(q){if(!manda()){rede({e:'pausa'});return}if(fase2!=='joga'&&fase2!=='conta')return;pausado=q;vai(q?'pausa':'');estado(1)}
 function sai(){if(modo==='anf')rede({k:'tchau'});else if(modo==='conv')rede({e:'tchau'});const p=sP,c=[...CEL];sP=sC=null;setTimeout(()=>{try{p?.destroy()}catch(e){}},300);for(const s of c){if(s.c)try{s.c.send({fora:1})}catch(e){}const q=s.p;Object.assign(s,{p:null,c:null,on:false,cod:'',x:0,y:0,er:''});setTimeout(()=>{try{q?.destroy()}catch(e){}},300)}
- modo='';fase2='';pausado='';sErr='';sala='';const j=DU.on;DU.on=false;document.body.classList.remove('du','duo');$('duH').hidden=true;$('du').hidden=true;tela='';if(j){vez=-1;desinstala();eq0=save.eq=eqAnt;grava();cam=camAnt;VW=null;DU.bd=null;load(sel);st='menu';trZ=0;docks();camP=null;inicio();menu(true)}if(/^#sala=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
+ modo='';fase2='';pausado='';sErr='';sala='';const j=DU.on;DU.on=false;document.body.classList.remove('du','duo','pe');controle(save.ctl?1:0);$('duH').hidden=true;$('du').hidden=true;tela='';if(j){vez=-1;desinstala();eq0=save.eq=eqAnt;grava();cam=camAnt;VW=null;DU.bd=null;load(sel);st='menu';trZ=0;docks();camP=null;inicio();menu(true)}if(/^#sala=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
 const igual=()=>{const c=J[eu];if(c&&modo!=='coop')c.orb=orb};
 function passo(dt){
  if(fase2==='conta'&&manda()&&!pausado){contU+=dt;if(contU>=.8){contU=0;cont--;if(cont<=0){fase2='joga';ev2('chega',-1,{d:0})}else soa('tique')}}
  if(pausado)return;
- passoBe();for(const c of J)if(local(c.i))anda1(c.i,dt);else segue(c,dt);
+ passoBe();passoPv();for(const c of J)if(local(c.i)){if(c.pe)andaPe(c,dt);else{anda1(c.i,dt);sacode(c,dt)}}else{segue(c,dt);const e=c.pe;if(e?.r){const x0=e.x,z0=e.z;e.x=damp(e.x,e.r[0],14,dt);e.z=damp(e.z,e.r[1],14,dt);e.h=wrap(e.h+wrap(e.r[2]-e.h)*(1-Math.exp(-14*dt)));e.v=damp(e.v,e.r[3],10,dt);e.a+=hypot(e.x-x0,e.z-z0)*3.1}}
  if(fase2==='joga'){if(manda())regras(dt);else{G.t=max(0,G.t-dt);TR.forEach((t,i)=>{andaCarreta(t,i,dt);if(t.s==='on')t.d-=dt})}
   const s=Math.ceil(G.t);if(s!==anteT){if(s<=10&&s>0)soa('tique');if(s===60&&anteT===61)avisa('Último minuto!','f');anteT=s}}}
 function quadro(now,dt){if(!G||!J[1])return;igual();
@@ -251,11 +306,11 @@ const sirM=new Mesh(b=>{b.cyl(0,.14,0,.18,.28,1,0xffffff,{n:14,m:2,r2:.13})});
 const vistas=()=>modo!=='coop'?[[eu,null]]:W>=H?[[0,[0,0,W>>1,H]],[1,[W>>1,0,W-(W>>1),H]]]:[[0,[0,H>>1,W,H-(H>>1)]],[1,[0,0,W,H>>1]]];
 function desenha2(now,dt){size();const k=clamp(acum*60,0,1),cru=J.map(c=>{const f=c.F,b=c.ant,o=[f.x,f.z,f.h,f.fh,c.car&&c.car.x,c.car&&c.car.z];if(b&&!pausado&&abs(f.x-b.x)+abs(f.z-b.z)<.6){f.x=lerp(b.x,f.x,k);f.z=lerp(b.z,f.z,k);f.h=b.h+wrap(f.h-b.h)*k;f.fh=lerp(b.fh,f.fh,k);if(c.car){c.car.x+=f.x-o[0];c.car.z+=f.z-o[1]}}return o}),q=innerWidth/W;
  for(const[i,vp]of vistas()){VW=vp;const o=J[1-i],s0=st;bota(i);DU.pint=hex(COR[i][0]);DU.i=i;const f0=fum,q0=quedas;fum=[...f0,...o.fum];quedas=[...q0,...(o.quedas||[])];if(vp)gl.enable(gl.DEPTH_TEST);
-  st=pausado?'pause':'play';const sh=shake;if(pausado)shake=0;draw(now,dt);shake=sh;fum=f0;quedas=q0;
+  st=pausado||J[i].pe?'pause':'play';const sh=shake;if(pausado)shake=0;draw(now,dt);shake=sh;fum=f0;quedas=q0;
   // endereços na borda e etiqueta das carretas
-  const w=(vp?vp[2]:W)*q,h=(vp?vp[3]:H)*q,x=(vp?vp[0]:0)*q,y=vp?(H-vp[1]-vp[3])*q:0,el=BDX[i];el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;const topo=y<5?innerWidth<=480?150:innerHeight<=480?96:108:50;
-  DU.bd={el,w,h,y0:topo+34};el.hidden=fase2!=='joga'||!!pausado;if(!el.hidden){borda();etiq(i,x,y,w,h,topo)}DU.bd=null;
-  if(fase2==='joga'){const c0=cur;if(!car&&!cur&&aim?.p)cur=aim.p;const g=guide();cur=c0;if(car?.c===5){g.t=naRack(car.x,car.z)?g.t:aim&&aim.gd&&noTopo()?'Agora baixe':(car.sp||[]).length?'Guarde num quadro laranja':'Quadros cheios: já já libera um';g.k=''}J[i].g=g;J[i].nv=1+H3().reduce((b,v,k)=>abs(v-(F.fh-(car?.4:.055)))<abs(H3()[b]-(F.fh-(car?.4:.055)))?k:b,0)}else J[i].g={t:'',k:'',g:0};
+  const w=(vp?vp[2]:W)*q,h=(vp?vp[3]:H)*q,x=(vp?vp[0]:0)*q,y=vp?(H-vp[1]-vp[3])*q:0,el=BDX[i];el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;const topo=y<5?(G.tp||54)+(innerHeight<=480?42:54):50;
+  DU.bd={el,w,h,y0:topo+34};el.hidden=fase2!=='joga'||!!pausado;if(!el.hidden){if(!J[i].pe)borda();else el.textContent='';etiq(i,x,y,w,h,topo)}DU.bd=null;
+  if(fase2==='joga'&&J[i].pe){J[i].g={t:dicaPe(i),k:'',g:0}}else if(fase2==='joga'){const c0=cur;if(!car&&!cur&&aim?.p)cur=aim.p;const g=guide();cur=c0;if(car?.c===5){g.t=naRack(car.x,car.z)?g.t:aim&&aim.gd&&noTopo()?'Agora baixe':alvoPv(car)>=0?'Leve para a montagem':(car.sp||[]).length?'Guarde num quadro laranja':'Quadros cheios: já já libera um';g.k=''}if(!car&&!g.t&&acaoDe(i)==='Descer'&&G.pv.f>1)g.t='Desça para '+(G.pv.f===3?'passar o filme':'bater o pallet')+tecA(i);J[i].g=g;J[i].nv=1+H3().reduce((b,v,k)=>abs(v-(F.fh-(car?.4:.055)))<abs(H3()[b]-(F.fh-(car?.4:.055)))?k:b,0)}else J[i].g={t:'',k:'',g:0};
   st=s0==='pause'||s0==='play'?'dupla':s0;tira()}VW=null;
  if(modo!=='coop')BDX[1-eu].hidden=true;
  J.forEach((c,i)=>{const o=cru[i];[c.F.x,c.F.z,c.F.h,c.F.fh]=o;if(c.car&&o[4]!=null){c.car.x=o[4];c.car.z=o[5]}})}
@@ -266,13 +321,25 @@ const estM=new Mesh(b=>{const Y=0xe0b81a,z0=15.2,z1=23.3,m=(z0+z1)/2,L=z1-z0;b.b
   b.box(-21.8,1.95,ZI-.52,4.5,1.25,.05,0x24282b);b.sign(-21.8,1.95,ZI-.55,4.3,1.08,138,PI);
   b.box(-21.3,.014,24.5,9.2,.01,2.1,0x6b7278,{m:9});
   for(const v of QV){for(const e of[-1,1]){b.box(v.x+e*.8,.02,v.z,.13,.014,1.74,0xff6a13,{m:9});b.box(v.x,.02,v.z+e*.8,1.74,.014,.13,0xff6a13,{m:9})}}});
+/* caixas soltas, pallet pulverizado pronto e quem está a pé */
+const CXM=[0x1d3f8f,0x00915a,0x16264f].map((cor,t)=>new Mesh(b=>{b.box(0,.15,0,.53,.3,.53,t===2?0x22376f:0xf1f3f2,{b:.012});b.box(0,.245,0,.538,.09,.538,t===2?0xf1f3f6:cor);for(const s of[-1,1])b.box(0,.12,s*.268,.26,.1,.006,t===2?0xf1f3f6:cor);b.box(0,.301,0,.1,.004,.532,0xc9a56e)})),
+ estrM=new Mesh(estrado),filM=new Mesh(b=>{for(const a of[0,PI/2,PI,-PI/2])b.box(sin(a)*.572,0,cos(a)*.572,a%PI?.012:1.15,.062,a%PI?1.15:.012,0xe3f0f6,{m:4})}),rolM=new Mesh(b=>{b.cyl(0,0,0,.07,.5,1,0xdfeaf0,{n:16});b.cyl(0,0,0,.025,.62,1,0xb98d58,{n:10})});
+const posC=i=>[(i%4%2?.275:-.275),.155+(i>>2)*.302,(i%4>1?.275:-.275)];
+PAR.forEach(([a,c],k)=>{const f=[CXM[a],CXM[c]];palM[13+k]=new Mesh(b=>{estrado(b);for(let i=0;i<NC;i++){const[x,y,z]=posC(i),t=PAR[k][(i+(i>>2))%2],cor=[0x1d3f8f,0x00915a,0x16264f][t];b.box(x,y+.15,z,.53,.3,.53,t===2?0x22376f:0xf1f3f2,{b:.012});b.box(x,y+.245,z,.538,.09,.538,t===2?0xf1f3f6:cor)}for(let j=0;j<8;j++)for(const a of[0,PI/2,PI,-PI/2])b.box(sin(a)*.565,.2+j*.074,cos(a)*.565,a%PI?.01:1.14,.05,a%PI?1.14:.01,0xe3f0f6,{m:4})});HT[13+k]=.78;for(const P of PRODS)P[13+k]='Pulverizada'});
+const pessoa2=(c,now)=>{const e=c.pe,B=mul(T(e.x,0,e.z),RY(e.h));pessoa(B,e.a,e.v,0,now,(m,M)=>put(m===jM.cabeca?opM.cabeca:m,M));if(e.cx>=0)put(CXM[PAR[G.pv.par][e.cx]],mul(B,T(0,.93,.42)));else if(G.pv.filme===c.i)put(rolM,mul(B,T(-.3,1.02,.3)))};
+function montagem(now){const V=G.pv;for(const c of J)if(c.pe)pessoa2(c,now);if(!V.f)return;const O=[1,.55,.08,3],pi=.5+.5*sin(now/200);for(const i of[0,1])if(V.f===1||V.src[i]?.c===6)put(slotM,mul(T(SL[i].x,.03,SL[i].z),[1.3,0,0,0,0,1,0,0,0,0,1.3,0,0,0,0,1]),O);
+ if(V.f<4){put(slotM,mul(T(MO.x,.03,MO.z),[1.35,0,0,0,0,1,0,0,0,0,1.35,0,0,0,0,1]),[.25,.95,.45,3]);put(estrM,T(MO.x,0,MO.z));V.al.forEach((k,i)=>{const[x,y,z]=posC(i);put(CXM[PAR[V.par][k]],T(MO.x+x,y,MO.z+z))});const n=min(8,V.vt/VT*8|0);for(let j=0;j<n;j++)put(filM,T(MO.x,.2+j*.074,MO.z))}
+ const c=J[DU.i];if(c.pe&&V.f>1&&V.f<4){const y=1.15+pi*.12,m=(x,h,z)=>put(arrowM,mul(T(x,h+y*.5,z),mul(RY(now/600),[.5,0,0,0,0,.5,0,0,0,0,.5,0,0,0,0,1])));if(V.f===2){if(c.pe.cx>=0)m(MO.x,.9,MO.z);else[0,1].forEach(k=>V.src[k]?.c===6&&V.tem[k]<V.quer[k]&&m(SL[k].x,1.2,SL[k].z))}else if(V.filme!==c.i)m(MO.x,1,MO.z)}}
+const tecA=i=>modo==='coop'?CEL[i].on?'':i?' (Enter)':' (E)':document.body.classList.contains('tec')?' (E)':'';
+function dicaPe(i){const V=G.pv,e=J[i].pe,a=acaoDe(i),n=k=>NOMC[PAR[V.par][k]],t=a?a+tecA(i):'';if(e.cx>=0)return t||'Leve a caixa até o pallet do meio';if(V.filme===i)return'Dê a volta no pallet: '+V.vt.toFixed(1).replace('.',',')+' de '+VT+' voltas'+(V.vt>=1?'. Cortar antes deixa frouxo':'');
+ if(V.f===1)return'Esperando os pallets chegarem';if(V.f===2)return a&&a!=='Subir'?t:'Busque: faltam '+[0,1].filter(k=>V.tem[k]<V.quer[k]).map(k=>V.quer[k]-V.tem[k]+' '+n(k)).join(' e ');if(V.f===3)return a&&a!=='Subir'?t:'Volte ao pallet e pegue o filme';return t||'Pronto! Volte para a sua máquina'}
 function guardar(me,b,now){for(const s of car.sp||[]){const ok=aim&&aim.stk===s&&noTopo(),c=ok?[.1,.95,.4]:[1,.55,.08];put(palM[car.t],T(s.x,.01,s.z),[...c,2.36+.12*sin(now/200)]);xray++;me(s.x,.9,s.z,marM[car.bob],c,1.2)}}
 /* entra na lista de desenho do motor: a máquina do outro, completa, e as sirenes da carreta que vai sair */
 function outros(now){const c=J[1-DU.i],f=c.F,pin=hex(COR[c.i][0]),B=mul(T(f.x,.0035,f.z),mul(RY(f.h),mul(RZm(f.roll||0),RX(f.pit||0)))),pf=(m,M)=>list.push([m,M,[9,0,0,0],pin]),g0=giro,o0={...op},r=f.d||0;
- pf(flBody,B);pf(flTeto,B);giro=c.giro||0;Object.assign(op,c.op);operador(B,now,pf,false);giro=g0;Object.assign(op,o0);
+ pf(flBody,B);pf(flTeto,B);giro=c.giro||0;Object.assign(op,c.op);if(!c.pe)operador(B,now,pf,false);giro=g0;Object.assign(op,o0);
  for(const s of[-1,1]){pf(flWF,mul(B,mul(T(s*.46,.34,0),RX(r/.34))));pf(flWR,mul(B,mul(T(s*.42,.27,-1.35),mul(RY(-f.s),RX(r/.27)))))}
  pf(flMast,B);pf(flMast2,mul(B,T(0,max(0,f.fh-1),0)));const M=mul(B,T(0,f.fh,0));if(c.eq){const kb=c.kBr||1,E=mul(M,mul(T(0,0,.55+.55*kb),mul([kb,0,0,0,0,1,0,0,0,0,kb,0,0,0,0,1],T(0,0,-1.1))));pf(flCl,M);for(const[m,k]of[[flCE,1],[flCD,-1]])pf(m,mul(E,mul(T(k*.36,.5-max(0,1-kb)*.55,.55),RY(k*c.abre*.2))))}else pf(flFork,M);
- put(estM,I4());if(G.on2){const n=manda()?G.fl.length:G.nf,k=G.trv>0||n>=N.cap?0:n>=3?1:2,on=k||now%300<150;put(sirM,T(EX+1,3.65,14.6),on?[...[[1,.1,.06],[1,.7,.08],[.1,.9,.35]][k],3]:[.2,.05,.04,3])}
+ put(estM,I4());montagem(now);if(G.on2){const n=manda()?G.fl.length:G.nf,k=G.trv>0||n>=N.cap?0:n>=3?1:2,on=k||now%300<150;put(sirM,T(EX+1,3.65,14.6),on?[...[[1,.1,.06],[1,.7,.08],[.1,.9,.35]][k],3]:[.2,.05,.04,3])}
  TR.forEach((t,i)=>{if(t.s==='on'&&t.d<N.aviso||t.s==='out'&&t.z<20){const on=now%360<180;for(const e of[-1,1])put(sirM,T(TX[i]+e*1.1,2.76,BZ+.4+t.z),(e>0)===on?[1,.12,.05,3]:[.25,.05,.03,3])}})}
 
 /* ===== Telas e painel ===== */
@@ -290,7 +357,7 @@ body.du #top,body.du #bd,body.du #hint,body.du #cv,body.du #pop,body.du #evb,bod
 @media(max-width:560px){#du .qs{gap:8px}#du .q{padding:8px}#du .q b{font-size:20px}#du .sl .c{width:124px;height:124px}#du .cd{font-size:50px}}@media(max-height:480px){#du>div{padding:14px 18px;max-width:640px}#du h2{font-size:28px}#du p{margin-bottom:8px}#du .q .c{max-width:150px}#du .sl .c{width:112px;height:112px}}
 #duH{position:fixed;inset:0;pointer-events:none;z-index:1}#duT{position:absolute;left:calc(10px + var(--sl));right:calc(10px + var(--sr));top:calc(8px + var(--st));display:flex;gap:7px;justify-content:center;align-items:flex-start}
 #duR{display:flex;align-items:center;gap:9px;height:54px;padding:0 11px;border-radius:14px;background:var(--ink);color:#fff;font:700 27px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;order:2;flex:none}#duR span{display:grid;font-size:20px;text-align:right;gap:1px}#duR em{font-style:normal;font-size:14px;color:#ffd23d}#duR.f b{color:#ff8d7d}
-.duC{flex:1 1 0;max-width:270px;min-width:0;height:54px;border-radius:14px;background:#ffffffeb;border-left:6px solid var(--c);display:flex;align-items:center;gap:4px;padding:0 6px 5px 5px;position:relative;overflow:hidden;font:600 12px/1.1 Saira,sans-serif}#duR{order:0!important}.duC{order:2}#duB{order:3}#duC2{flex:0 0 auto;padding:0 10px 4px 8px}#duC2 b{font:700 19px/1 "Saira Condensed",sans-serif}.duC i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ok);transform-origin:left}.duC i.m{background:#e06a00}.duC i.r{background:#c8261c}.duC.r{animation:pul2 .5s infinite alternate}
+.duC{flex:1 1 0;max-width:270px;min-width:0;height:54px;border-radius:14px;background:#ffffffeb;border-left:6px solid var(--c);display:flex;align-items:center;gap:4px;padding:0 6px 5px 5px;position:relative;overflow:hidden;font:600 12px/1.1 Saira,sans-serif}#duR{order:0!important}.duC{order:2}#duB{order:3}#duC2{flex:0 0 auto;padding:0 10px 4px 8px}#duC3{flex:0 1 auto;padding:0 10px 4px 8px}#duC2 b,#duC3 b{font:700 19px/1 "Saira Condensed",sans-serif}.duC i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ok);transform-origin:left}.duC i.m{background:#e06a00}.duC i.r{background:#c8261c}.duC.r{animation:pul2 .5s infinite alternate}
 .duC s{flex:0 1 40px;height:40px;min-width:0;border-radius:8px;background:#cfd9e0 center/cover no-repeat;position:relative;text-decoration:none}.duC s b,.duG s b{position:absolute;right:-1px;bottom:-1px;min-width:17px;height:17px;border-radius:6px;background:var(--ink);color:#fff;font:700 14px/17px "Saira Condensed",sans-serif;text-align:center}
 .duG{position:absolute;left:0;top:0;border-radius:12px;background:#ffffffeb;border:3px solid var(--c);padding:4px 5px 9px;display:flex;gap:4px;align-items:center;overflow:hidden;will-change:transform;font:700 22px/1 "Saira Condensed",sans-serif;white-space:nowrap}.duG s{width:32px;height:32px;border-radius:7px;background:#cfd9e0 center/cover no-repeat;position:relative;text-decoration:none}.duG i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ok);transform-origin:left}.duG i.m{background:#e06a00}.duG i.r{background:#ffd23d}
 .duG.r{background:#c8261c;border-color:#fff;color:#fff;box-shadow:0 0 0 3px #c8261c}.duG.r em{font-style:normal;font-size:27px;padding:0 3px;animation:pul2 .4s infinite alternate}.duG.l{padding:7px 10px 11px}.duC u{flex:0 1 auto;min-width:0;height:29px;padding:0 5px;display:grid;place-items:center;border-radius:6px;background:var(--c);color:#fff;font:700 17px/1 "Saira Condensed",sans-serif;text-decoration:none}.duC u.b{border-radius:15px}.duC u.p{box-shadow:0 0 0 2.5px #ffc21a}.duC u.k{opacity:.32;text-decoration:line-through}.duC em{font:700 12px/1 "Saira Condensed",sans-serif;font-style:normal;background:#c8261c;color:#fff;border-radius:5px;padding:4px 5px;flex:none}.duC s.k:after{content:"";position:absolute;inset:0;border-radius:8px;background:#138a4ed9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4 8-9'/%3E%3C/svg%3E") center/70% no-repeat}
@@ -299,12 +366,13 @@ body.du #top,body.du #bd,body.du #hint,body.du #cv,body.du #pop,body.du #evb,bod
 .duD{position:absolute;left:0;right:0;top:calc(72px + var(--st));display:grid;justify-items:center;font-weight:600;font-size:15px}.duD span{background:var(--ink);color:#fff;border-radius:11px;padding:5px 13px;border-bottom:4px solid var(--c);text-align:center;margin:0 10px}.duD span:empty{display:none}
 #duH.co.la .v0{right:50%}#duH.co.la .v1{left:50%}#duH.co:not(.la) .v1.duD{top:calc(50% + 10px)}#duH.co:not(.la) .v1.duA{top:68%}#duH.co:not(.la) .v0.duA{top:20%}#duL{position:absolute;background:var(--ink);display:none}#duH.co #duL{display:block;left:0;right:0;top:50%;height:6px;margin-top:-3px}#duH.co.la #duL{left:50%;right:auto;top:0;bottom:0;height:auto;width:6px;margin:0 0 0 -3px}
 #duN{position:absolute;inset:0;display:grid;place-items:center;font:700 150px/1 "Saira Condensed",sans-serif;color:#fff;-webkit-text-stroke:12px #1b2530;paint-order:stroke fill}#duF{position:absolute;right:calc(10px + var(--sr));top:calc(112px + var(--st));display:grid;gap:6px;justify-items:end}#duF button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:12px;background:#ffd23d;font-size:17px}#duH.co #duF{display:none}
-@media(max-width:480px){#duT{flex-wrap:wrap}#duR{order:0;flex:1 0 calc(100% - 60px);justify-content:space-between;height:46px}#duR span{display:flex;align-items:baseline;gap:9px;font-size:27px}#duR em{font-size:17px}#duB{order:1;margin:1px 0 0}.duC{order:2!important;flex:1 1 40%;max-width:none;border-left-width:5px;height:50px}.duD{top:calc(118px + var(--st))}#duF{top:calc(158px + var(--st))}}@media(max-height:480px){#duT{top:calc(5px + var(--st))}.duD{top:calc(64px + var(--st));font-size:13.5px}#duF{top:calc(66px + var(--st))}}
+#duAc{position:absolute;right:calc(16px + var(--sr));bottom:calc(270px + var(--sb));min-height:60px;padding:0 22px;border-radius:16px;background:#7a1fd1;color:#fff;font-size:23px;pointer-events:auto;box-shadow:0 4px 0 #4d1286}#duAc:active{transform:translateY(3px);box-shadow:none}#duH.co #duAc,body.tec #duAc{display:none}body.pe #ped,body.pe #gar,body.pe #vol,body.pe #zona{display:none!important}body.pe #joy{display:block!important}body.pe #duAc{bottom:calc(34px + var(--sb));min-height:96px;min-width:150px;font-size:27px}@media(max-height:480px){#duAc{bottom:calc(118px + var(--sb));right:calc(190px + var(--sr))}body.pe #duAc{right:calc(16px + var(--sr))}}
+@media(max-width:480px){#duT{flex-wrap:wrap}#duR{order:0;flex:1 0 calc(100% - 60px);justify-content:space-between;height:46px}#duR span{display:flex;align-items:baseline;gap:9px;font-size:27px}#duR em{font-size:17px}#duB{order:1;margin:1px 0 0}.duC{order:2!important;flex:1 1 40%;max-width:none;border-left-width:5px;height:50px}.duD{top:calc(16px + var(--tp,102px) + var(--st))}#duF{top:calc(56px + var(--tp,102px) + var(--st))}}@media(max-height:480px){#duT{top:calc(5px + var(--st))}.duD{top:calc(64px + var(--st));font-size:13.5px}#duF{top:calc(66px + var(--st))}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend',`<div id="duH" hidden><div id="duE"><div class="bdx" id="bdx0"></div><div class="bdx" id="bdx1"></div></div><div id="duL"></div><div id="duT"><div class="duC" id="duC0" style="--c:${CTH[0]}"></div><div id="duR"><b id="duS"></b><span><b id="duP"></b><em id="duX"></em></span></div><div class="duC" id="duC1" style="--c:${CTH[1]}"></div><div class="duC" id="duC2" style="--c:#ff6a13" hidden></div><button id="duB" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
-<div class="duD v0" style="--c:${COR[0][2]}"><span id="duD0"></span></div><div class="duD v1" style="--c:${COR[1][2]}"><span id="duD1"></span></div><div class="duA" id="duM" aria-live="polite"></div><div class="duA v0" id="duM0"></div><div class="duA v1" id="duM1"></div><div id="duN" hidden></div><div id="duF"><button id="duFb">Falar</button><div id="duFo" style="display:grid;gap:6px" hidden></div></div></div><div id="du" role="dialog" aria-label="Modo dupla" hidden><div></div></div>`);
-FRASES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f;b.onclick=()=>{fala(i);$('duFo').hidden=true};$('duFo').append(b)});$('duFb').onclick=()=>$('duFo').hidden=!$('duFo').hidden;$('duB').onclick=()=>pausa('menu');
-addEventListener('keydown',e=>{if(!DU.on||e.repeat||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(k==='escape'||k==='p')pausa(pausado?'':'menu');if(fase2==='joga'){if(k==='h'||k===' ')buz(eu);if(k==='enter'&&modo==='coop')buz(1);if(modo!=='coop'&&'123'.includes(k))fala(k-1)}});
+document.body.insertAdjacentHTML('beforeend',`<div id="duH" hidden><div id="duE"><div class="bdx" id="bdx0"></div><div class="bdx" id="bdx1"></div></div><div id="duL"></div><div id="duT"><div class="duC" id="duC0" style="--c:${CTH[0]}"></div><div id="duR"><b id="duS"></b><span><b id="duP"></b><em id="duX"></em></span></div><div class="duC" id="duC1" style="--c:${CTH[1]}"></div><div class="duC" id="duC2" style="--c:#ff6a13" hidden></div><div class="duC" id="duC3" style="--c:#7a1fd1" hidden></div><button id="duB" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<button id="duAc" hidden></button><div class="duD v0" style="--c:${COR[0][2]}"><span id="duD0"></span></div><div class="duD v1" style="--c:${COR[1][2]}"><span id="duD1"></span></div><div class="duA" id="duM" aria-live="polite"></div><div class="duA v0" id="duM0"></div><div class="duA v1" id="duM1"></div><div id="duN" hidden></div><div id="duF"><button id="duFb">Falar</button><div id="duFo" style="display:grid;gap:6px" hidden></div></div></div><div id="du" role="dialog" aria-label="Modo dupla" hidden><div></div></div>`);
+FRASES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f;b.onclick=()=>{fala(i);$('duFo').hidden=true};$('duFo').append(b)});$('duFb').onclick=()=>$('duFo').hidden=!$('duFo').hidden;$('duB').onclick=()=>pausa('menu');$('duAc').onclick=()=>acao(eu);
+addEventListener('keydown',e=>{if(!DU.on||e.repeat||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(k==='escape'||k==='p')pausa(pausado?'':'menu');if(fase2==='joga'){if(k==='h'||k===' ')buz(eu);if(k==='m'&&modo==='coop')buz(1);if(k==='e')acao(eu);if(k==='enter'&&modo==='coop')acao(1);if(modo!=='coop'&&'123'.includes(k))fala(k-1)}});
 $('zona').addEventListener('pointerup',()=>{if(DU.on&&modo!=='coop'&&volT&&performance.now()-volT<220&&!inp.x)rodaBuz()},true);let ubz=0;const rodaBuz=()=>{const n=performance.now();if(n-ubz>250){ubz=n;buz(eu)}};
 const BDX=[$('bdx0'),$('bdx1')];
 const muda=(e,k,f)=>{if(e.k_!==k){e.k_=k;f(e)}};
@@ -322,6 +390,8 @@ function painel2(){const la=innerWidth>=innerHeight,on=fase2==='joga'&&!pausado;
  TR.forEach((t,k)=>{const b=$('duC'+k),o=t.s==='on',r=o?clamp(t.d/t.D,0,1):1,u=o&&t.d<N.aviso,um=N.tempo-G.t<N.segunda;b.hidden=um&&t.s==='off';muda(b,JSON.stringify([t.s,t.ok,pr===k,t.o.map(p=>[p.a,p.on,J.some(c=>c.car===p)])]),()=>{b.innerHTML=t.s==='off'?'<span>Vem outra</span>':t.s==='out'?`<span>${t.ok?'Completa!':'Foi embora'}</span>`:(pr===k?'<em>1º</em>':'')+t.o.map(p=>`<u class="${p.bob?'b ':''}${p.on?'k':J.some(c=>c.car===p)?'p':''}" aria-label="${PROD[p.t]}, ${p.a}${p.on?', carregado':''}">${p.a}</u>`).join('')+'<i></i>'});
   const i=b.querySelector('i');if(i){i.style.transform=`scaleX(${r.toFixed(3)})`;const kc=u?'r':r<.45?'m':'';if(i.className!==kc)i.className=kc}const kc='duC'+(u?' r':'');if(b.className!==kc)b.className=kc});
  {const b=$('duC2'),n=G.trv>0?N.cap:manda()?G.fl.length:G.nf|0,u=n>=N.cap-1;b.hidden=!G.on2;muda(b,n+'|'+(G.trv>0),()=>b.innerHTML=`<b>${G.trv>0?'Esteira travada':'Esteira '+n+'/'+N.cap}</b><i style="transform:scaleX(${n/N.cap})" class="${u?'r':n>2?'m':''}"></i>`);b.className='duC'+(u?' r':'')}
+ {const b=$('duC3'),V=G.pv,n=k=>NOMC[PAR[V.par][k]];b.hidden=!V.f;if(V.f)muda(b,JSON.stringify([V.f,V.tem,V.src.map(p=>p&&p.c),V.vt*10|0]),()=>b.innerHTML='<b>'+(V.f===1?'Pulverizada: tragam '+V.src.filter(p=>p&&p.c===5).map(p=>p.a).join(' e '):V.f===2?[0,1].map(k=>n(k)+' '+V.tem[k]+'/'+V.quer[k]).join(' · '):V.f===3?'Filme '+V.vt.toFixed(1).replace('.',',')+'/'+VT:'Levem a pulverizada')+'</b><i style="background:#7a1fd1;transform:scaleX('+(V.f===2?V.al.length/NC:V.f===3?V.vt/VT:V.f===4?1:0)+')"></i>');const h=$('duT').offsetHeight;if(h!==G.tp){G.tp=h;$('duH').style.setProperty('--tp',h+'px')}}
+ if(modo!=='coop'){const a=on?acaoDe(eu):'',b=$('duAc'),pe=!!J[eu].pe;b.hidden=!a;if(a&&b.textContent!==a)b.textContent=a;if(document.body.classList.contains('pe')!==pe){document.body.classList.toggle('pe',pe);$('joy').toggleAttribute('hidden',!pe&&!save.ctl);stops.forEach(f=>f())}}
  for(const i of[0,1]){const e=$('duD'+i),g=on&&local(i)?J[i].g:null;set('duD'+i,g?g.t:'');e.className=g&&g.k||''}
  if(!on)for(const a of ET)for(const e of a)e.hidden=true;
  if(modo!=='coop'){const c=J[eu],g=on?c.g.g:0;set('gn',String(c.nv||1));$('gu').className=(g>0?'on ':'')+(c.ld>0?'p':'');$('gd').className=(g<0?'on ':'')+(c.ld<0?'p':'')}
@@ -330,8 +400,8 @@ function painel2(){const la=innerWidth>=innerHeight,on=fase2==='joga'&&!pausado;
 function vai(t){tela=t;pinta()}
 const jog=(i,s)=>`<div style="--c:${COR[i][2]}"><b>${esc(nomes[i])}</b><span class="${s==='Pronto'?'s':''}">${s}</span></div>`;
 function pinta(){const D=$('du'),B=D.firstElementChild;D.hidden=!tela;if(!tela){D.u='';return}let h='';
- if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Vocês dois no galpão da Ranqueada, abastecendo as carretas antes que elas saiam. Começa com uma por vez e, na metade final, vêm duas juntas. No meio do caminho a produção liga: não deixem a esteira encher.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="bs" data-a="sai">Voltar</button>`;
- else if(tela==='coop'){const t=CEL.every(c=>c.on);h=`<h2>Dupla co-op</h2><p>No app do jogo, toque em <b>Usar como controle</b> e leia o seu QR code. Também funciona pela câmera do celular. ${toque()&&min(innerWidth,innerHeight)<600?'<span class="er">Melhor abrir esta tela no PC ou na TV.</span>':'Deixem os celulares no mesmo Wi-Fi do PC.'}</p><div class="qs">${CEL.map((c,i)=>`<div class="q" style="--c:${COR[i][2]}"><b>Jogador ${i+1}</b><div class="c ${c.on?'on':''}">${c.on?'Conectado':c.er?'Sem conexão':c.cod?qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+c.cod):'Preparando'}</div>${c.on?'Máquina '+COR[i][1]:i?'Teclado: setas, O sobe e L desce':'Teclado: WASD, R sobe e F desce'}${!c.on&&c.cod?`<br>Código: <strong>${c.cod}</strong>`:''}</div>`).join('')}</div>${CEL.some(c=>c.er)?`<p class="er">${NET()} No teclado já dá para jogar.</p>`:''}<button class="go ${t?'ok':''}" data-a="comeca">${t?'Começar':CEL.some(c=>c.on)?'Começar, um no teclado':'Começar no teclado'}</button><button class="bs" data-a="sai">Voltar</button>`}
+ if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Vocês dois no galpão da Ranqueada, abastecendo as carretas antes que elas saiam. Começa devagar, com uma por vez. Depois entram a esteira da produção, a carga pulverizada e, no fim, duas carretas juntas.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="bs" data-a="sai">Voltar</button>`;
+ else if(tela==='coop'){const t=CEL.every(c=>c.on);h=`<h2>Dupla co-op</h2><p>No app do jogo, toque em <b>Usar como controle</b> e leia o seu QR code. Também funciona pela câmera do celular. ${toque()&&min(innerWidth,innerHeight)<600?'<span class="er">Melhor abrir esta tela no PC ou na TV.</span>':'Deixem os celulares no mesmo Wi-Fi do PC.'}</p><div class="qs">${CEL.map((c,i)=>`<div class="q" style="--c:${COR[i][2]}"><b>Jogador ${i+1}</b><div class="c ${c.on?'on':''}">${c.on?'Conectado':c.er?'Sem conexão':c.cod?qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+c.cod):'Preparando'}</div>${c.on?'Máquina '+COR[i][1]:i?'Teclado: setas, O sobe, L desce, Enter age':'Teclado: WASD, R sobe, F desce, E age'}${!c.on&&c.cod?`<br>Código: <strong>${c.cod}</strong>`:''}</div>`).join('')}</div>${CEL.some(c=>c.er)?`<p class="er">${NET()} No teclado já dá para jogar.</p>`:''}<button class="go ${t?'ok':''}" data-a="comeca">${t?'Começar':CEL.some(c=>c.on)?'Começar, um no teclado':'Começar no teclado'}</button><button class="bs" data-a="sai">Voltar</button>`}
  else if(tela==='online')h=`<h2>Dupla online</h2><p>Um cria a sala e chama o outro.</p><button class="go" data-a="cria" style="margin-bottom:20px">Criar sala</button><p style="margin-bottom:6px;font-weight:600">Recebeu um código?</p><div class="en"><input id="duI" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Código da sala" placeholder="K7P4"><button data-a="entra">Entrar</button></div>${sErr?`<p class="er" role="alert">${sErr}</p>`:''}<button class="bs" data-a="sai">Voltar</button>`;
  else if(tela==='sala'){const li=!!sC?.open;h=`<h2>${li?'Sala '+sala:modo==='anf'?'Chame sua dupla':'Entrando na sala '+sala}</h2>`;
   if(sErr)h+=`<p class="er" role="alert">${sErr}</p><button class="go" data-a="online">Tentar de novo</button>`;
@@ -351,7 +421,7 @@ $('du').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.datas
  else if(a==='convida'){const t='Bora jogar empilhadeira em dupla? Entra na minha sala, código '+sala+':',u=linkSala();const cp=()=>navigator.clipboard?.writeText(t+' '+u).then(()=>{$('duK').textContent='Convite copiado. Cole no WhatsApp.'},()=>{$('duK').textContent='Mande este código: '+sala});navigator.share?navigator.share({text:t,url:u}).catch(x=>{if(x.name!=='AbortError')cp()}):cp()}});
 $('du').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='duI')entraSala(e.target.value)});
 const abre2=()=>{audio();sErr='';vai('inicio')};
-DU={on:false,quadro,outros,guardar,pint:null,bd:null,i:0,get v(){return{modo,fase:fase2,J,G,TR,tela,pausado,sala,CEL,nomes,prontos,rodada,P0,remoto,sErr,orf,repo}},entraSala,criaSala,N,comeca};
+DU={on:false,quadro,outros,guardar,aPe:i=>!!J[i]?.pe,acao,acaoDe,pint:null,bd:null,i:0,get v(){return{modo,fase:fase2,J,G,TR,tela,pausado,sala,CEL,nomes,prontos,rodada,P0,remoto,sErr,orf,repo}},entraSala,criaSala,N,comeca};
 $('bD').onclick=abre2;$('bD').hidden=mode!=='new'||st==='order';
 /* link do convite: já abre na sala. O toque em "Estou pronto" libera o som */
 const conv=()=>{const m=location.hash.match(/^#sala=([A-Za-z0-9]{4})$/);if(m&&!modo)entraSala(m[1])};conv();addEventListener('hashchange',conv);

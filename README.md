@@ -10,11 +10,12 @@ Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica, co
 
 ## Dupla
 
-Duas empilhadeiras no galpão da Ranqueada, com a mesma direção, drift, garfo, clamp e oficina. São 5 minutos para abastecer as carretas antes que elas saiam: uma por vez no começo e duas juntas na metade final. Ninguém tem função fixa.
+Duas empilhadeiras no galpão da Ranqueada, com a mesma direção, drift, garfo, clamp e oficina. São 6 minutos para abastecer as carretas antes que elas saiam. Ninguém tem função fixa, e entra uma novidade por vez:
 
-- Nos últimos 15 segundos a carreta pisca, buzina e conta o tempo para sair.
-- Aos 1min50 a produção liga: as cargas saem da esteira no canto esquerdo do pátio e vão para os quadros laranja. Com 5 paradas, a próxima trava a esteira e tira pontos.
-- Com duas carretas, a que sai primeiro vem marcada com 1º e a rota no chão leva às cargas dela.
+- **Começo:** uma carreta por vez, com prazo folgado, para aprender.
+- **1min55, esteira da produção:** as cargas saem no canto esquerdo do pátio e vão para os quadros laranja. Com 5 paradas, a próxima trava a esteira.
+- **3min25, carga pulverizada:** tragam dois pallets para a montagem. Um desce da máquina, bate o pallet caixa por caixa e passa o filme andando em volta. Com menos de 3 voltas ele fica frouxo e pode desmontar na curva.
+- **5min, duas carretas juntas:** a que sai primeiro vem marcada com 1º.
 
 - **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD com R e F; setas com O e L).
 - **Usar como controle**: botão no menu do celular. Abre a câmera dentro do app, lê o QR code do PC ou da TV e vira o controle. Sem câmera, dá para digitar o código.
