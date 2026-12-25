@@ -1026,7 +1026,7 @@ function say(t,s=2.2){msg=t;msgT=s}
 const mult=()=>min(bo.x,1+seq*.5);
 function pop(n,t){const z=n===0;const e=$('pop'),d=document.createElement('div');d.className=n<0?'neg':'';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=z?'':(n<0?'−':'+')+abs(n);d.lastChild.textContent=t;while(e.children.length>1)e.firstChild.remove();e.append(d);setTimeout(()=>d.remove(),1700)}
 function ponto(n,t,k){if(rk&&k==='e'&&n>0&&ev?.t==='rush'){n*=3;t+=' · rush ×3'}if(rk&&k==='m')n=min(30,max(10,round(n/50)*10))/bo.d;if(k==='m'){n=round(n*bo.d/10)*10;if(turno&&car)drC+=n}pts=max(0,pts+n);cont[k]+=n;pop(n,t)}
-function hit(v,t){if(hitT>0||v<.45)return;if(v>.8)treme(60);hitT=.8;shake=min(.32,v*.1);sfx('bump',v);drP=drT=0;fina=0;if(v>.8&&rk){dmg++;batR(v,t);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}else if(v>.8){dmg++;let q=seq>1;if(q&&bo.b>0){bo.b--;q=false;say('Blindagem segurou a sequência',2)}else seq=0;ponto(-round(2+v*3.500)*10,q?'Batida, sequência perdida':t||'Batida','b');if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}}
+function hit(v,t){if(hitT>0||v<.45)return;if(v>.8)treme(60);hitT=.8;shake=min(.32,v*.1);sfx('bump',v);drP=drT=0;fina=0;if(v>.8&&rk){dmg++;batR(v,t);if(navigator.vibrate&&!DU?.on)try{navigator.vibrate(60)}catch(e){}}else if(v>.8){dmg++;let q=seq>1;if(q&&bo.b>0){bo.b--;q=false;say('Blindagem segurou a sequência',2)}else seq=0;ponto(-round(2+v*3.500)*10,q?'Batida, sequência perdida':t||'Batida','b');if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}}
 
 /* ===== Ajuda do modo arcade =====
    Escolhe o alvo à frente, puxa a máquina para a linha certa, freia na chegada e cuida da altura do garfo. */
@@ -1552,7 +1552,7 @@ function qr(txt){const N=37,m=Array.from({length:N},()=>Array(N).fill(null)),by=
 const SITE='https://wilrehder.github.io/forklift-Simulator/',LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 let celP=null,celC=null,celCod='',celOn=false,celT=0,celN=0,celU='',celH=0;
 const carregaP=(i=0)=>window.Peer?Promise.resolve():new Promise((s,e)=>{const t=document.createElement('script');t.src=LIBS[i];t.onload=s;t.onerror=()=>i+1<LIBS.length?carregaP(i+1).then(s,e):e();document.head.append(t)});
-const celManda=o=>{if(celOn&&celC?.open)try{celC.send(o)}catch(e){}},treme=v=>celManda({b:v});
+const celManda=o=>{if(celOn&&celC?.open)try{celC.send(o)}catch(e){}};let treme=v=>celManda({b:v});
 function celTela(t,p,q=''){$('clT').textContent=t;$('clP').textContent=p;$('qr').innerHTML=q;$('qr').hidden=!q}
 const celQR=()=>celTela('Aponte a câmera do celular','No app do jogo, toque em Usar como controle. Os dois precisam estar no mesmo Wi-Fi. Código: '+celCod,qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+celCod));
 function celErro(){try{celP?.destroy()}catch(e){}celP=null;const s=location.hostname==='wilrehder.github.io';celTela(s?'Sem conexão':'Abra pelo site',s?'Não consegui preparar o controle. A internet caiu ou a rede bloqueia esse tipo de conexão.':'O controle pelo celular funciona no link do site: wilrehder.github.io/forklift-Simulator')}

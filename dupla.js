@@ -1,10 +1,10 @@
 /* ===== MODO DUPLA =====
-   Dois jogadores no galpão da Ranqueada: um PC com tela dividida e dois celulares de controle (co-op), ou cada um na sua tela (online).
+   Dois jogadores no galpão da Ranqueada: um PC com tela dividida e dois celulares de controle (co-op), cada um na sua tela (online) ou o computador na outra máquina (pc).
    A máquina de cada jogador roda no próprio motor do index.html (step, draw, scene): a cada passo, bota() coloca no lugar as variáveis
    daquele jogador e tira() guarda de volta. Só as regras são daqui: duas carretas ao mesmo tempo, com prazo, pontos da dupla e relógio.
    No online, quem cria a sala decide carretas, pontos e tempo; cada aparelho roda a própria máquina, então ela responde na hora. */
 (()=>{
-const VER=6;
+const VER=7;
 /* ===== Números para ajustar =====
    tempo: segundos da partida; prazo de cada carreta: base + porCarga por carga (encurta até o fim, conforme aperta); segunda: segundos de jogo até a 2ª carreta aparecer junto (antes disso é uma por vez); folga: segundos entre uma e outra;
    calma: segundos do começo em que quase não há pressão, para aprender; pulv: quando chega a carga pulverizada; montou: pontos por entregar ela;
@@ -20,14 +20,16 @@ const ale=n=>Math.random()*n|0,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp
 /* ===== Estado ===== */
 let modo='',eu=0,fase2='',J=[],G=null,tela='',acum=0,rodada=0,evN=0,evV=0,evs=[],pausado='',cont=0,contU=0,anteT=0,prontos=[false,false],nomes=['Jogador 1','Jogador 2'],tEnv=0;
 let vez=-1,orf=[],P0=[],mundoR=-1,eqAnt=0,camAnt=0;   // vez: de quem são as variáveis do motor agora
-const manda=()=>modo!=='conv',local=i=>modo==='coop'||i===eu,eMeu=i=>modo==='coop'||i===eu;
+const manda=()=>modo!=='conv',local=i=>modo==='coop'||modo==='pc'||i===eu,eMeu=i=>modo==='coop'||i===eu;
 /* tudo o que o motor guarda sobre uma máquina */
 function tira(){const c=J[vez];if(!c)return;Object.assign(c,{F,car,cur,aim,near,stN,latch,dr,drT,drP,drQ,drU,drC,drH,drX,drZ,volt,fina,finaT,tIt,jT,acelr,canta,tb,peT,bomba,bombaT,posD,mira,kBr,eq,troca,trocaP,ofiT,abre,lDir,lT,lF0,lTo,lFloor,inst,reU,reD,reP,reA,reK,reC,reT,hitT,shake,msg,msgT,orb,orbV,wob,wobV,sway,skL,quedas,fum,dmg,time,dk,gps,gpsU,sug,vgE,empA,travaL,camP,camT,camH,camZ,camY,giro,giroV,Sg,entr});Object.assign(c.op,op);vez=-1}
 function bota(i){if(vez===i)return;tira();const c=J[i];({F,car,cur,aim,near,stN,latch,dr,drT,drP,drQ,drU,drC,drH,drX,drZ,volt,fina,finaT,tIt,jT,acelr,canta,tb,peT,bomba,bombaT,posD,mira,kBr,eq,troca,trocaP,ofiT,abre,lDir,lT,lF0,lTo,lFloor,inst,reU,reD,reP,reA,reK,reC,reT,hitT,shake,msg,msgT,orb,orbV,wob,wobV,sway,skL,quedas,fum,dmg,time,dk,gps,gpsU,sug,vgE,empA,travaL,camP,camT,camH,camZ,camY,giro,giroV,Sg,entr}=c);Object.assign(op,c.op);volA=c.volA;vez=i;
  // cada um só enxerga como pedido o que o outro não está carregando; e o outro é um obstáculo
  const o=J[1-i];if(car&&car.k!==dk){dk=car.k;vgE=null}order=ativas2().filter(p=>p!==o.car);dyn=[...G.dyn,corpo(o),...J.filter(c=>c.pe).map(c=>solid(c.pe.x,.9,c.pe.z,.6,1.8,.6,{free:1})),...(G.pv.f&&G.pv.f<4?[solid(MO.x,.4,MO.z,1.15,.8,1.15,{free:1})]:[])];
  // com duas carretas, a rota no chão leva à carga da que sai primeiro
- if(!car&&TR.length){const k=prim();if(k>=0&&!(sug&&sug.k===k&&order.includes(sug)&&serve(sug)))sug=order.filter(p=>!p.on&&p.k===k&&serve(p)).sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]||sug}}
+ if(!car&&TR.length){const k=prim();if(k>=0&&!(sug&&sug.k===k&&order.includes(sug)&&serve(sug)))sug=order.filter(p=>!p.on&&p.k===k&&serve(p)).sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]||sug}
+ // o que o computador já foi buscar não é a sugestão para você, se houver outra
+ if(modo==='pc'&&!i&&!car&&B?.t&&sug===B.t)sug=order.filter(p=>!p.on&&p!==B.t&&serve(p)).sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]||sug}
 const como=(i,f)=>{const v=vez;bota(i);const s0=st;st='play';try{return f()}finally{st=s0==='play'?'dupla':s0;tira();if(v>=0)bota(v)}};
 const corpo=c=>{const[x,z]=wld(c.F,0,-.72);return solid(x,1.05,z,1.08,2.1,2.36,{free:1,h:c.F.h,col:1})};
 const ativas2=()=>TR.flatMap(t=>t.s==='out'?[]:t.o).concat(orf,(G?.be||[]).filter(p=>p.c===5),(G?.pv?.src||[]).filter(p=>p&&p.c===5));
@@ -36,7 +38,7 @@ const refaz=()=>{const v=vez;tira();docks();G.dyn=[...dyn,...SOL];if(v>=0)bota(v
 /* galpão novo: o mesmo da Ranqueada, sem as missões e os níveis */
 function galpao(){load(0);rk=1;turno=1;nf=9;ph=9;at=serie=0;nivR=0;NV={};rm=1;pts=limpo=0;vidas=3;acabou=0;ivT=1e9;cor=rival=null;estoque(0);for(const p of order)p.c=0;for(const p of pals)p.t0=p.t;order=[];cur=null;
  fase={nc:0,q:[],um:0,n:'Dupla',pz:1,it:1e9,ev:[]};bo.v=RQ.vel;TR=[semVaga(),semVaga()];repo=[];orf=[];skN=0;msgT=0;entr=0;gps=gpsU=0;sug=null;drQ=drC=0;drU=null;time=0;vgE=null;cam=0;st='dupla';P0=pals}
-function zera(){vez=-1;galpao();G={t:N.tempo,p:0,cb:1,ch:0,pe:0,w:[0,1],dyn:[]};evs=[];pausado='';
+function zera(){vez=-1;B=novoB();galpao();G={t:N.tempo,p:0,cb:1,ch:0,pe:0,w:[0,1],dyn:[]};evs=[];pausado='';
  J=[0,1].map(i=>({i,op:{...op,gear:0},volA:0,est:{c:0,g:0,t:0,b:0,h:0},g:{t:'',k:'',g:0},ds:0,drop:null,jy:0,ant:null}));
  for(const i of[0,1]){vez=i;F={x:i?-1.2:-5.6,z:20.6,h:PI,v:0,s:0,fh:.055,roll:0,pit:0,sl:0,d:0};eq=i;abre=1;camP=null;skL={};quedas=[];fum=[];near=[];stN=[];giro=giroV=0;Sg=null;tira()}
  poeBe();poePv();docks();G.dyn=[...dyn,...SOL]}
@@ -109,7 +111,7 @@ function pedeCarreta(i){const dc=N.tempo-G.t,g=clamp((dc-N.calma)/(N.tempo-N.cal
  for(const p of pals)if(p.c)trav[p.rua*20+p.pos]=1;for(const p of pals)if(!p.c&&!p.be){const k=p.rua*20+p.pos;if(!trav[k]&&(!topo[k]||topo[k].niv<p.niv))topo[k]=p}
  const L=Object.values(topo).filter(p=>p.niv<=(g<.35?2:3)&&(p.pos-1>>1)<lerp(...N.fundo,g)&&J.every(c=>hypot(p.x-c.F.x,p.z-c.F.z)>5)),b0=ale(2);
  while(o.length<n){const b=(o.length+b0)%2,c=L.filter(p=>!p.c&&p.bob===(Math.random()<.75?b:1-b)),p=c[ale(c.length)]||L.find(p=>!p.c);if(!p)break;p.c=1;o.push(p)}
- for(const p of o){p.c=1;p.k=i;p.on=0;p.urg=0}const D=(N.base+N.porCarga*o.length)*(dc<N.calma?1.7:1-N.aperta*g);TR[i]={s:'in',z:34,v:0,o,d:D,D,ch:[],vg:[0,8],pg:1,tipo:0,ok:0}}
+ for(const p of o){p.por=-1;p.c=1;p.k=i;p.on=0;p.urg=0}const D=(N.base+N.porCarga*o.length)*(dc<N.calma?1.7:1-N.aperta*g);TR[i]={s:'in',z:34,v:0,o,d:D,D,ch:[],vg:[0,8],pg:1,tipo:0,ok:0}}
 const segura=p=>J.find(c=>c.car===p),livre2=i=>J.every(c=>abs(c.F.x-TX[i])>3.35||c.F.z<ZI-2.2);
 function saiCarreta(i,ok){const t=TR[i];t.s='out';t.v=0;t.ok=ok;for(const p of t.o)if(!p.on){const c=segura(p);if(c){p.k=1-i;(TR[1-i].s==='on'||TR[1-i].s==='in'?TR[1-i].o:orf).push(p)}else if(p.pv2){p.k=1-i;orf.push(p)}else guarda(p,0)}
  t.o=t.o.filter(p=>p.on);for(const p of t.o){p.alvo=null;p.zc=p.z}
@@ -137,15 +139,16 @@ const troco={
   Object.assign(p,{x:s.x,z:s.z,y:0,h:round(p.h/(PI/2))*PI/2,c:6,qd:7,sp:[]});if(!p.be){if(manda())ev2('trouxe',vez);else largou('g',p);return}if(manda()){G.p+=N.guarda;J[vez].est.g++;ev2('guardou',vez,{n:N.guarda})}else{largou('g',p);sfx('ok')}},
  // batida: só o tranco do motor; se foi no colega, conta como trombada
  batR(v,t){const o=J[1-vez],c=J[vez];if(o.pe&&hypot(o.pe.x-F.x,o.pe.z-F.z)<3.3){if(manda()){G.p=max(0,G.p-100);ev2('pedestre',vez)}else rede({e:'pedestre'});return}const n=hypot(o.F.x-F.x,o.F.z-F.z)<3.9;if(!n)return;const agora=performance.now();if(agora-(G.tb||0)<900)return;G.tb=agora;if(local(o.i)){o.F.v*=.35;o.shake=.22}if(manda()){c.est.b++;o.est.b++;ev2('tromba',c.i)}else{rede({e:'tromba'});sfx('bump',2)}},
- pop(n,t){avisa((n?(n<0?'−':'+')+abs(n)+' ':'')+t,n<0?'no':n?'ok':'',vez)},
+ sfx(k,v){if(euIA(vez)){const d=hypot(J[0].F.x-F.x,J[0].F.z-F.z);if(d>11)return;v=(v??1)*(1-d/14)}orig.sfx(k,v)},treme(v){if(!euIA(vez))orig.treme(v)},
+ pop(n,t){if(euIA(vez))return;avisa((n?(n<0?'−':'+')+abs(n)+' ':'')+t,n<0?'no':n?'ok':'',vez)},
  ponto(n,t,k){if(k!=='m')return;n=min(30,max(10,round(n/50)*10));if(manda())G.p+=n;else rede({e:'pt',n});if(eMeu(vez))avisa('+'+n+' '+t,'ok',vez)},
- entregaR(p){vgE=null;tIt=0;entr++;if(p.pv2&&manda()){G.p+=N.montou;ev2('entregouPv',vez,{n:N.montou})}drQ=drC=0;drU=null;p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];if(manda()){const n=N.carga*G.cb;G.p+=n;J[vez].est.c++;ev2('carrega',vez,{d:p.k,n})}else{largou('e',p);sfx('ok')}
+ entregaR(p){p.por=vez;vgE=null;tIt=0;entr++;if(p.pv2&&manda()){G.p+=N.montou;ev2('entregouPv',vez,{n:N.montou})}drQ=drC=0;drU=null;p.alvo=vagas().sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];if(manda()){const n=N.carga*G.cb;G.p+=n;J[vez].est.c++;ev2('carrega',vez,{d:p.k,n})}else{largou('e',p);sfx('ok')}
   if(TR[p.k].o.every(q=>q.on||q===p))say('Última carga! Dê ré para liberar a carreta',2.4)},
  settle(p){if(p.c===5)return largouD(p);const na=naCarreta(p.x,p.z,p.k)&&TR[p.k].s==='on';orig.settle(p);if(!na&&!manda())largou('s',p)},
  derruba(l){const p=car;const s=p&&alvoPv(p)>=0;orig.derruba(l);if(s)p.c=5;if(p?.pv2){if(manda())desmonta();else some(p)}else if(p?.be)some(p);if(p?.be)say(p.pv2?'Desmontou! Bata o pallet de novo':'A carga caiu',2.5);if(p&&!manda())largou('c',p)}};
 function largou(k,p){const c=J[eu],r=v=>round(v*100)/100;c.drop=[++c.ds,k,P0.indexOf(p),r(p.x),r(p.y),r(p.z),r(p.h)];p.meu=performance.now()+700}
-const instala=()=>{if(orig.on)return;orig.on=1;for(const k in troco)orig[k]={passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}[k];({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=troco)},
- desinstala=()=>{if(!orig.on)return;orig.on=0;({passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=orig)};
+const instala=()=>{if(orig.on)return;orig.on=1;for(const k in troco)orig[k]={sfx,treme,passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}[k];({sfx,treme,passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=troco)},
+ desinstala=()=>{if(!orig.on)return;orig.on=0;({sfx,treme,passoTurno,perdeVida,rotaT,largouD,batR,pop,ponto,entregaR,settle,derruba,camera}=orig)};
 
 /* um passo do motor para um jogador, só com os comandos dele */
 const TK=['w','a','s','d','r','f','arrowup','arrowdown','arrowleft','arrowright'];
@@ -170,7 +173,7 @@ function toca(e){const M=e.j>=0&&eMeu(e.j);
  else if(e.k==='chega')soa('alerta')
  else if(e.k==='aviso'){soa('horn');avisa(`Carreta ${e.d+1} vai sair!`,'f')}
  else if(e.k==='saia'){soa('horn');avisa('Saiam da carreta!','no')}
- else if(e.k==='pulv'){soa('sirene');const V=G.pv;avisa('Carga pulverizada! Tragam os 2 pallets marcados para a montagem','f')}
+ else if(e.k==='pulv'){soa('sirene');const V=G.pv;avisa('Pulverizada! Tragam os 2 pallets marcados','f')}
  else if(e.k==='trouxe'){soa('set')}
  else if(e.k==='monta'){soa('alerta');avisa('Agora um desce e bate o pallet','f')}
  else if(e.k==='desceu'||e.k==='subiu'){soa('marcha');const c=J[e.j];if(c)c.camP=null}
@@ -196,11 +199,99 @@ function fala(n){if(manda())ev2('fala',eu,{n});else rede({e:'fala',n})}
 
 /* ===== Comandos ===== */
 const tecla=(a,b)=>(key[a]?1:0)-(key[b]?1:0);
-function comando(i){let x=0,y=0,l=0;
+function comando(i){let x=0,y=0,l=0;if(euIA(i)&&!DU.robo?.[i])return como(i,()=>pensaB(J[i]));
  if(modo==='coop'){const c=CEL[i];x=c.x;y=c.y;l=c.l||c.lp;c.lp=0;if(i===0){x+=tecla('d','a');y+=tecla('w','s');l+=tecla('r','f')}else{x+=tecla('arrowright','arrowleft');y+=tecla('arrowup','arrowdown');l+=tecla('o','l')}}
  else{x=inp.x+rem.x+tecla('d','a')+tecla('arrowright','arrowleft');y=inp.y+rem.y+tecla('w','s')+tecla('arrowup','arrowdown');l=(inp.l||rem.l||inp.lp||0)+tecla('r','f');inp.lp=0}
  if(DU.robo&&DU.robo[i])return como(i,()=>DU.robo[i](J[i],G));
  return[clamp(x,-1,1),clamp(y,-1,1),clamp(l,-1,1)]}
+
+/* ===== Colega do computador (modo 'pc') =====
+   Dirige a máquina 1 só com os comandos que um jogador teria (volante, pedal e garfo), pelo mesmo motor. Roda a cada passo, no contexto da máquina dele.
+   Escolhe a tarefa pelo caminho mais curto, evita o que você já está buscando, para quando você está na frente e obedece às ordens do botão Mandar */
+const ORD=[['Pega bobina!','bob'],['Pega pallet!','pal'],['Cuida da esteira!','est'],['Bate o pallet!','pv']],RITMO=.86;
+let B=null;const novoB=()=>({t:null,had:null,re:0,rx:0,par:0,trv:0,px:0,pz:0,esp:0,desv:0,nao:new Map,ord:'',ordT:0,mt:0,mP:0,pau:0,hx:0,hz:0,hm:0,n:0,pp:0,sd:0});
+const euIA=i=>modo==='pc'&&i===1,falaB=t=>avisa(nomes[1]+': '+t,'f');
+function manda1(k){const o=ORD[k];if(!B||!o||fase2!=='joga'||pausado)return;avisa('Você: '+o[0],'f');B.ord=o[1];B.ordT=45;B.nao.clear();if(!J[1].car)B.t=null;let r='Deixa comigo!';
+ if(o[1]==='est'&&!G.on2){r='A esteira ainda está desligada';B.ord=''}if(o[1]==='pv'){if(G.pv.f===2||G.pv.f===3)B.mP=1;else{r=G.pv.f===1?'Assim que os dois pallets chegarem':'Ainda não tem pallet para bater';if(G.pv.f!==1)B.ord='';else B.ordT=120}}
+ setTimeout(()=>modo==='pc'&&fase2==='joga'&&falaB(r),650)}
+/* quanto custa cada tarefa para ele, em metros de caminho */
+function custoB(p,c){const h=J[0],V=G.pv;let d=rota(p).d;const hd=hypot(h.F.x-p.x,h.F.z-p.z),md=hypot(F.x-p.x,F.z-p.z),q=h.aim?.p||h.cur||h.sug;
+ if(!serve(p))d=rota(OFI).d+hypot(p.x-OFI.x,p.z-OFI.z)+22;
+ if(!h.car&&!h.pe&&B.hm>0&&!!p.bob===!!h.eq){if(h.aim?.p===p)return 1e9;if(q===p)d+=hd<md?90:30;else if(hd<md-3&&hd<9)d+=35}
+ if(p.rua>=0&&!h.pe&&ruaDe(h.F.x,h.F.z)===p.rua)d+=22;
+ // divide a carreta com você: depois da parte dele, espera, a não ser que esteja parado ou o prazo aperte
+ if(p.c===1&&!p.pv2&&B.hm>0){const t=TR[p.k];if(t.s==='on'&&t.d>t.D*.4&&(t.o.length>1)&&t.o.filter(q=>q.por===1).length>=Math.ceil(t.o.length/2)-(t.o.length%2))return 1e9}
+ if(p.pv2)d-=60;else if(p.be){const n=G.fl.length;if(p.x<EX+.6&&(p!==G.fl[0]||!quadros().length))return 1e9;d+=n<2?25:n<3?5:-22*(n-2);if(B.ord==='est')d-=150}else if(p.c===5)d-=45;else{const k=prim();if(k>=0&&p.k===k)d-=18;const t=TR[p.k];if(t.s==='on'&&t.d<25)d-=12}
+ if(B.ord==='bob'&&p.bob||B.ord==='pal'&&!p.bob)d-=150;return d+(p===B.t?-8:0)}
+function escolheB(c){const L=order.filter(p=>!p.on&&p!==J[0].car&&p.x<900&&!((B.nao.get(p)||0)>time)&&(p.c===5||p.pv2||TR[p.k]?.s==='on'||TR[p.k]?.s==='in'||orf.includes(p)));let m=null,k=1e8;for(const p of L){const d=custoB(p,c);if(d<k){k=d;m=p}}return m}
+const paraB=(x,z)=>({x,z,of:1,ap:null});
+/* caminho livre: grade de 60 cm sobre o galpão e o pátio. Só entra quando a rota do motor esbarra em algo (você, pallet no chão, montagem) */
+const GC=.6,GX=-33,GZ=-14,GW=110,GH=98,gBase=new Uint8Array(GW*GH),gM=new Uint8Array(GW*GH),gC=new Float32Array(GW*GH),gP=new Int32Array(GW*GH);let gDe=null;
+const celG=(x,z)=>{const i=round((x-GX)/GC),j=round((z-GZ)/GC);return i<1||j<1||i>GW-2||j>GH-2?-1:j*GW+i};
+function pintaG(M,x,z,hx,hz,h,r,v){const R=hypot(hx,hz)+r,o={x,z,h};for(let j=max(1,Math.ceil((z-R-GZ)/GC));j<=min(GH-2,(z+R-GZ)/GC);j++)for(let i=max(1,Math.ceil((x-R-GX)/GC));i<=min(GW-2,(x+R-GX)/GC);i++){const[a,b]=loc(o,GX+i*GC,GZ+j*GC),d=hypot(max(0,abs(a)-hx),max(0,abs(b)-hz));if(d<r){const k=j*GW+i;if(M[k]<v)M[k]=v}}}
+function grade(){if(gDe!==G.dyn){gDe=G.dyn;gBase.fill(0);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=GX+i*GC,z=GZ+j*GC;if(![[0,0],[.9,0],[-.9,0],[0,.9],[0,-.9]].every(([a,b])=>naPlat(x+a,z+b)&&!noVao(x+a,z+b)))gBase[j*GW+i]=2}
+  for(const s of[...statics,...G.dyn])if(s.y0<1.9&&s.y1>.12){pintaG(gBase,s.cx,s.cz,s.hx,s.hz,s.h||0,1.5,1);pintaG(gBase,s.cx,s.cz,s.hx,s.hz,s.h||0,.9,2);pintaG(gBase,s.cx,s.cz,s.hx,s.hz,s.h||0,.35,3)}}
+ gM.set(gBase);const h=J[0],c=corpo(h),bl=(x,z,a,b,h,r)=>{pintaG(gM,x,z,a,b,h,r+.8,1);pintaG(gM,x,z,a,b,h,r,2);pintaG(gM,x,z,a,b,h,.35,3)};bl(c.cx,c.cz,c.hx,c.hz,c.h,1.05);if(h.pe)bl(h.pe.x,h.pe.z,.3,.3,0,1.3);if(G.pv.f&&G.pv.f<4)bl(MO.x,MO.z,.6,.6,0,.8);
+ for(const p of pals)if(p!==car&&p!==h.car&&p.y<1&&p.x<900&&p.z>ZP-1&&p.z<ZI)bl(p.x,p.z,.6,.6,p.h,.7)}
+const livG=(x0,z0,x1,z1)=>{const l=hypot(x1-x0,z1-z0),n=Math.ceil(l/.35);for(let i=1;i<=n;i++){const k=celG(lerp(x0,x1,i/n),lerp(z0,z1,i/n));if((k<0||gM[k]>1)&&i/n*l>.8)return 0}return 1};
+function acha(x0,z0,x1,z1){const a=celG(x0,z0),b=celG(x1,z1);if(a<0||b<0||gM[b]>1)return null;gC.fill(1e9);gC[a]=0;gP[a]=-1;const H=[[0,a]],bi=b%GW,bj=b/GW|0,D8=[[1,1],[-1,1],[GW,1],[-GW,1],[GW+1,1.42],[GW-1,1.42],[-GW+1,1.42],[-GW-1,1.42]];
+ const poe1=e=>{let i=H.push(e)-1;while(i>0){const p=i-1>>1;if(H[p][0]<=e[0])break;H[i]=H[p];i=p}H[i]=e},tira1=()=>{const t=H[0],e=H.pop();if(H.length){let i=0;for(;;){let k=2*i+1;if(k>=H.length)break;if(k+1<H.length&&H[k+1][0]<H[k][0])k++;if(H[k][0]>=e[0])break;H[i]=H[k];i=k}H[i]=e}return t};
+ while(H.length){const[f,k]=tira1();if(k===b)break;const ki=k%GW,kj=k/GW|0;if(f>gC[k]+hypot(ki-bi,kj-bj)+1e-3)continue;for(const[d,w]of D8){const m=k+d;if(gM[m]>2||gM[m]>1&&!(gM[k]>1&&hypot(ki*GC+GX-x0,kj*GC+GZ-z0)<2))continue;const g=gC[k]+w*(gM[m]===1?2.4:1);if(g<gC[m]-1e-6){gC[m]=g;gP[m]=k;poe1([g+hypot(m%GW-bi,(m/GW|0)-bj),m])}}}
+ if(gC[b]>1e8)return null;const P=[];for(let k=b;k>=0;k=gP[k])P.push([GX+k%GW*GC,GZ+(k/GW|0)*GC]);P.reverse();P[P.length-1]=[x1,z1];const Q=[];let i=0;while(i<P.length-1){let j=min(P.length-1,i+14);while(j>i+1&&!(livG(...(i?P[i]:[x0,z0]),...P[j])&&P.slice(i,j).every(p=>gM[celG(...p)]!==1)))j--;Q.push(P[j]);i=j}return Q}
+/* troca o começo da rota por um desvio quando ela passa por cima de alguma coisa */
+function desvia(r){const q=r.q;if(!q.length||aim)return r;if(B.n%24===0||B.rq!==r.k){B.rq=r.k;grade();B.dv=null;let a=[F.x,F.z],i=0;for(;i<q.length-1||r.vai&&i<q.length;i++){if(!livG(...a,...q[i]))break;a=q[i];if(i>4){i=9;break}}
+  if(i<q.length-1||r.vai&&i<q.length){for(let j=i;j<q.length-(r.vai?0:1);j++){const k=celG(q[j][0],q[j][1]);if(k<0||gM[k]>1)continue;const d=acha(F.x,F.z,q[j][0],q[j][1]);if(d){B.dv={d,j:q.length-j-1};break}if(j>i+1)break}B.sem=!B.dv}else B.sem=0}
+ if(!B.dv)return r;const d=B.dv.d;while(d.length>1&&hypot(d[0][0]-F.x,d[0][1]-F.z)<1.5)d.shift();const Q=[...d,...q.slice(q.length-B.dv.j)];let l=0,a=[F.x,F.z];for(const b of Q){l+=hypot(b[0]-a[0],b[1]-a[1]);a=b}return{q:Q,d:l}}
+/* você na frente (ou atrás, na ré): ele para e espera */
+function livreB(y){const h=J[0],L=h.pe?[[h.pe.x,h.pe.z,.5],[...wld(h.F,0,-.72),1]]:[[...wld(h.F,0,-.72),1]],v=abs(F.v);for(const[x,z,r]of L){const[a,b]=loc(F,x,z);if(abs(a)>.6+r)continue;if(y>0&&b>0&&b<1.9+r+v*.55||y<0&&b<0&&b>-2.35-r-v*.5)return 0}return 1}
+function pensaB(c){const h=J[0],D=1/60;B.n++;B.ordT-=D;if(B.ordT<=0)B.ord='';
+ {const p=h.pe||h.F;if(hypot(p.x-B.hx,p.z-B.hz)>.6){B.hx=p.x;B.hz=p.z;B.hm=6}else B.hm-=D}
+ if(c.pe)return peB(c,D);if(troca>0){B.par=B.trv=0;return[0,0,0]}
+ if(B.had&&!car){B.had=null;B.t=null;B.re=F.z>ZP?150:70;B.rx=F.z>ZP?0:null;B.rm=F.z>ZI-1?3.4:F.z>ZP?2.4:1.2}else if(!B.had&&car){B.had=car;B.t=null;B.re=66;B.rx=null;B.rm=F.z>ZP?2.6:1.3}
+ let g=pedeGarfo();const nf=car?null:near.find(p=>p!==B.t&&forkIn(p));
+ // o garfo entrou num pallet que não é o da vez: sai de ré
+ if(nf){g=0;if(B.re<=0&&(B.nf=(B.nf||0)+D)>.4){B.nf=0;B.re=80;B.rm=1.9;B.rx=0;B.ra=null}}else B.nf=0;
+ // entalado há muito tempo: escorrega para o espaço livre mais perto
+ if(B.fx){const a=B.fx[0]-F.x,b=B.fx[1]-F.z,l=hypot(a,b),k=min(l,1.1*D)||0;if(l<.05&&abs(wrap(B.fx[2]-F.h))<.05||(B.ut+=D)>5||hypot(B.fx[0]-h.F.x,B.fx[1]-h.F.z)<1.6)B.fx=null,B.ut=0;else{if(l>.001){F.x+=a/l*k;F.z+=b/l*k}F.h=wrap(F.h+clamp(wrap(B.fx[2]-F.h),-1.4*D,1.4*D));F.v=F.sl=0;B.par=B.trv=B.re=0;B.ra=null;return[0,0,0]}}
+ if(hypot(F.x-(B.ux??99),F.z-(B.uz??99))>.8||g||!(car||B.t||B.mP)){B.ux=F.x;B.uz=F.z;B.ut=0}else if((B.ut+=D)>(livreB(1)&&livreB(-1)?4.5:8)&&!naRack(F.x,F.z)&&!near.some(p=>p===B.t&&forkIn(p))){grade();let m=null,k=12;const giraL=(i,j)=>{for(let b=-3;b<4;b++)for(let a=-3;a<4;a++)if(a*a+b*b<10){const c=celG(F.x+(i+a)*GC,F.z+(j+b)*GC);if(c<0||gM[c]>2)return 0}return 1};for(let j=-8;j<9;j++)for(let i=-8;i<9;i++){const c0=celG(F.x+i*GC,F.z+j*GC),d=hypot(i,j);if(c0>=0&&!gM[c0]&&d<k&&giraL(i,j)){k=d;m=[i,j]}}B.ut=0;if(m){const X=F.x+m[0]*GC,Z=F.z+m[1]*GC,t=B.dv?.d.find(q=>hypot(q[0]-X,q[1]-Z)>1.5);B.fx=[X,Z,t?Math.atan2(t[0]-X,t[1]-Z):F.h];B.nFx=(B.nFx||0)+1}}
+ // ninguém desceu para bater o pallet: vai ele
+ const V=G.pv;if((V.f===2||V.f===3)&&!h.pe){if((B.mt+=D)>(hypot(h.F.x-MO.x,h.F.z-MO.z)<7?16:7)&&!B.mP&&!car){B.mP=1;falaB('Eu bato o pallet!')}if(B.ord==='pv')B.mP=1}else{B.mt=0;B.mP=0}
+ // para onde
+ let r,al=null,fim=0;
+ if(car){if(car.c===5){r=rotaT();if(!r)r=rota(al=paraB(-20,20.2))}
+  else if(TR[dk].s!=='on')r=rota(al=paraB(TX[dk]+(TX[dk]>TX[1-dk]?4.6:-4.6),20.6));
+  else{ // se você está de um lado da carreta, ele vai pelo outro
+   if(!vgE||B.n%30===0&&!aim){const v=vagas(),lh=hypot(h.F.x-TX[dk],h.F.z-ZC)<9?sign(h.F.x-TX[dk]):0;if(lh&&v.some(s=>s[2]!==lh)){const e=v.filter(s=>s[2]!==lh).sort((a,b)=>abs(a[1]-F.z)-abs(b[1]-F.z))[0];if(!vgE||vgE[2]===lh)vgE=e}}r=rota()}}
+ else if(B.mP){B.t=null;cur=null;al=paraB(MO.x,24.7);if(hypot(F.x-al.x,F.z-al.z)<1.3||acaoDe(1)==='Descer'&&hypot(F.x-MO.x,F.z-MO.z)<6.5&&F.z>22){if(F.fh>.5)return[0,0,-1];if(abs(F.v)<.4&&acaoDe(1)==='Descer'){B.pau=.5;acao(1)}return[0,F.v>.5?-.2:0,0]}r=rota(al)}
+ else{if(B.t&&(B.t.on||!order.includes(B.t)||(B.nao.get(B.t)||0)>time))B.t=null;if(!B.t||B.n%45===0&&!(aim&&aim.rem<2.6)){const a=B.t;B.t=escolheB(c);if(B.t!==a&&B.t?.be&&!B.t.pv2&&(B.fE||0)<time){B.fE=time+40;falaB('Vou na esteira')}}cur=B.t;
+  if(B.t)r=serve(B.t)?rota(B.t):rota(al=OFI);else{al=paraB(eq?9.2:-3.4,20.4);r=rota(al)}}
+ if(al&&(al===OFI?hypot(F.x-OFI.x,F.z-OFI.z)<.9:hypot(F.x-al.x,F.z-al.z)<1.8)){B.par=B.trv=0;return[0,0,car?0:F.fh>.3?-1:0]}
+ // encaixou: sobe
+ const fk=!car&&near.find(p=>p===B.t&&!p.on&&serve(p)&&forkIn(p));if(fk&&loc(F,fk.x,fk.z)[1]<LZ(fk)+.12){B.trv=0;return[0,.2,1]}
+ if(car&&naVaga()||car&&aim?.stk&&noTopo()){B.trv=0;return[0,0,-1]}
+ // no pátio, chega sempre pela frente do quadro ou da carga
+ {const s=car?car.c===5&&!al?r.q.length&&(car.sp||[]).find(s=>s.x===r.q.at(-1)[0]&&s.z===r.q.at(-1)[1]):null:B.t&&!al&&B.t.of?B.t:null;if(s&&!aim&&F.z>ZP){const[a,b]=loc({x:s.x,z:s.z,h:s.th},F.x,F.z),dir=abs(a)<.9&&b<-1.6&&abs(wrap(s.th-F.h))<.8,A=[s.x-sin(s.th)*4.1,s.z-cos(s.th)*4.1];r={q:dir?[[s.x,s.z]]:[A,[s.x,s.z]],d:dir?-b:hypot(A[0]-F.x,A[1]-F.z)+4.1}}}
+ r.vai=!!al;r.k=al?al.x:car?-1:B.t?.a;r=desvia(r);
+ const q=along(r.q,min(aim?1:2.4,r.d-.02));if(!q)return[0,0,g];const e=wrap(Math.atan2(q[0]-F.x,q[1]-F.z)-F.h),rack=naRack(F.x,F.z)||near.some(p=>p!==car&&forkIn(p)),sobe=car&&car.y>.6&&!naRack(car.x,car.z)?-1:0;
+ // ré: depois de pegar ou largar, ou para se soltar
+ if(B.re>0){if(!livreB(-1)){B.esp+=D;if(B.esp>1.6){B.re=0;B.esp=0}return[0,0,sobe]}B.re--;B.rm-=abs(F.v)*D;const solto=B.rm<=0&&!rack;if(B.ra!=null){const w=wrap(B.ra-F.h);if(abs(w)>.25){B.rm=1.5;return[rack?0:sign(w)*.9,-1,sobe]}if(solto)B.re=0;return[0,-1,sobe]}if(solto&&(B.rx===0||abs(e)<.35))B.re=0;let x=0;if(solto&&B.rx!==0){if(B.rx===null)B.rx=e>0?.9:-.9;x=B.rx}return[x,-1,sobe]}
+ B.ra=null;
+ // chegou torto: dá ré endireitando para o alvo e tenta de novo
+ {const s=car?car.c===5?(car.sp||[]).slice().sort((a,b)=>hypot(a.x-F.x,a.z-F.z)-hypot(b.x-F.x,b.z-F.z))[0]:null:B.t&&serve(B.t)&&B.t.of?B.t:null;if(s&&!aim&&hypot(s.x-F.x,s.z-F.z)<2.5&&abs(wrap(s.th-F.h))>.5&&loc({x:s.x,z:s.z,h:s.th},F.x,F.z)[1]<-.8){if((B.tor=(B.tor||0)+D)>.5){B.tor=0;B.ra=s.th;B.re=170;return[0,0,g]}}else B.tor=0}
+ // preso: mede de tempo em tempo se saiu do lugar
+ if((B.trv+=D)>1.7){const d=hypot(F.x-B.px,F.z-B.pz);B.px=F.x;B.pz=F.z;B.trv=0;if(d<.22&&!g&&B.esp<=0){B.par++;B.re=60+ale(30);B.rm=B.par%2?1.6:.3;B.rx=B.par%2?0:Math.random()<.5?.9:-.9;if(B.par>=4){B.par=0;if(B.t){B.nao.set(B.t,time+14);B.t=null}vgE=null}}else if(d>1)B.par=0}
+ if(!livreB(1)){if(al&&al!==OFI&&!B.mP)return[0,F.v>.8?-.3:0,g];B.esp+=D;B.trv=0;if(B.esp>2.4){B.esp=0;B.re=50;B.rm=1.6;B.rx=0;B.desv=80;B.sd=loc(F,h.F.x,h.F.z)[0]>0?-1:1;if(B.t&&!car&&++B.pp>2){B.pp=0;B.nao.set(B.t,time+7);B.t=null}}return[0,F.v>.8?-.3:0,g]}B.esp=max(0,B.esp-D*2);
+ if(abs(e)>2&&abs(F.v)<2&&livreB(-1))return[e>0?.9:-.9,-.8,g||sobe];
+ let x=clamp(-e*2.2,-1,1);if(B.desv>0){B.desv--;if(F.z>ZP&&!aim)x=clamp(x-B.sd*.6,-1,1)}
+ return[x,aim?1:abs(e)>.9?.35:abs(e)>.4?.65:N.tempo-G.t<N.calma?.72:RITMO,g||sobe]}
+/* a pé: pega a caixa que falta, leva, passa o filme e volta para a máquina */
+function peB(c,D){const V=G.pv,e=c.pe,a=acaoDe(1),vai=(x,z,r=.32)=>{const dx=x-e.x,dz=z-e.z,l=hypot(dx,dz);if(l<r){B.trv=0;return null}
+  if((B.trv+=D)>.8){if(hypot(e.x-B.px,e.z-B.pz)<.25)B.desv=32,B.sd=Math.random()<.5?-1:1;B.px=e.x;B.pz=e.z;B.trv=0}let u=dx/l,w=dz/l;if(B.desv>0){B.desv--;const t=u;u=u*.35-w*B.sd;w=w*.35+t*B.sd}return[u,-w,0]},faz=n=>{if(a===n){B.pau=.32+Math.random()*.2;acao(1)}return[0,0,0]};
+ if((B.pau-=D)>0)return[0,0,0];const N0=(x,z)=>e.z<20.7&&abs(e.x-x)>.9?[e.x<MO.x?-11.9:-9.5,21.3]:[x,z];
+ if(e.cx>=0){const ok=V.f===2&&V.tem[e.cx]<V.quer[e.cx];return ok?vai(e.cx?-9.7:-11.7,20.95)||faz('Pôr no pallet'):vai(SL[e.cx].x,21)||faz('Devolver')}
+ if(V.f===2){const k=V.tem[0]<V.quer[0]&&V.src[0]?.c===6?0:1;return vai(...N0(SL[k].x+(k?-.5:.5),20.95))||faz('Pegar caixa')}
+ if(V.f===3){if(V.filme!==1)return vai(...N0(MO.x,21.25))||faz('Pegar o filme');if(e.v<.1&&V.vt>.05){if((B.fp=(B.fp||0)+D)>4&&V.vt>=1.5){B.fp=0;acao(1)}}else B.fp=0;const x=e.x-MO.x,z=e.z-MO.z,r=hypot(x,z)||1,k=(1.62-r)*1.5,u=z/r+x/r*k,w=-x/r+z/r*k,l=hypot(u,w);return[u/l*.94,-w/l*.94,0]}
+ if(a==='Subir')return faz('Subir');const X=c.F.x-sin(c.F.h)*.7,Z=c.F.z-cos(c.F.h)*.7,s=e.x<X?-1:1;return e.z<21.1&&abs(e.x-MO.x)<1.7?vai(MO.x+(e.x<MO.x?-2:2),21.4)||[0,-1,0]:vai(X+s*1.5,Z,.3)||faz('Subir')}
 
 /* ===== Celulares de controle (co-op): um QR code para cada jogador ===== */
 const CEL=[0,1].map(i=>({i,p:null,c:null,on:false,cod:'',x:0,y:0,l:0,lp:0,n:0,t:0,u:'',h:0,er:''}));
@@ -282,14 +373,14 @@ addEventListener('pagehide',()=>{if(modo==='anf')rede({k:'tchau'});else if(modo=
 /* ===== Partida ===== */
 function juntos(){if(modo==='anf'&&prontos[0]&&prontos[1]&&sC?.open)comeca()}
 function comeca(){if(!manda()||fase2==='conta')return;audio();zera();rodada=rodada%9999+1;mundoR=rodada;prontos=[false,false];ouvi=-1;fase2='conta';cont=3;contU=0;acorda2();vai('');mandaMundo();estado(1)}
-function acorda2(){if(!DU.on){eqAnt=eq0;camAnt=cam;instala()}DU.on=true;remoto=null;st='dupla';cam=0;document.body.classList.add('du');document.body.classList.toggle('duo',modo!=='coop');menu(false);$('top').hidden=true;$('duH').hidden=false;$('duH').className=modo==='coop'?'co':'';try{arranca()}catch(e){}wake()}
+function acorda2(){if(!DU.on){eqAnt=eq0;camAnt=cam;instala()}DU.on=true;remoto=null;st='dupla';cam=0;document.body.classList.add('du');document.body.classList.toggle('duo',modo!=='coop');menu(false);$('top').hidden=true;$('duH').hidden=false;$('duH').className=modo==='coop'?'co':modo==='pc'?'pc':'';$('duFb').textContent=modo==='pc'?'Mandar':'Falar';$('duFo').hidden=true;try{arranca()}catch(e){}wake()}
 let wl=null;async function wake(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 function pausa(q){if(!manda()){rede({e:'pausa'});return}if(fase2!=='joga'&&fase2!=='conta')return;pausado=q;vai(q?'pausa':'');estado(1)}
 function sai(){if(modo==='anf')rede({k:'tchau'});else if(modo==='conv')rede({e:'tchau'});const p=sP,c=[...CEL];sP=sC=null;setTimeout(()=>{try{p?.destroy()}catch(e){}},300);for(const s of c){if(s.c)try{s.c.send({fora:1})}catch(e){}const q=s.p;Object.assign(s,{p:null,c:null,on:false,cod:'',x:0,y:0,er:''});setTimeout(()=>{try{q?.destroy()}catch(e){}},300)}
  modo='';fase2='';pausado='';sErr='';sala='';const j=DU.on;DU.on=false;document.body.classList.remove('du','duo','pe');controle(save.ctl?1:0);$('duH').hidden=true;$('du').hidden=true;tela='';if(j){vez=-1;desinstala();eq0=save.eq=eqAnt;grava();cam=camAnt;VW=null;DU.bd=null;load(sel);st='menu';trZ=0;docks();camP=null;inicio();menu(true)}if(/^#sala=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
 const igual=()=>{const c=J[eu];if(c&&modo!=='coop')c.orb=orb};
 function passo(dt){
- if(fase2==='conta'&&manda()&&!pausado){contU+=dt;if(contU>=.8){contU=0;cont--;if(cont<=0){fase2='joga';ev2('chega',-1,{d:0})}else soa('tique')}}
+ if(fase2==='conta'&&manda()&&!pausado){contU+=dt;if(contU>=.8){contU=0;cont--;if(cont<=0){fase2='joga';ev2('chega',-1,{d:0});if(modo==='pc')avisa('O computador é a máquina azul','f')}else soa('tique')}}
  if(pausado)return;
  passoBe();passoPv();for(const c of J)if(local(c.i)){if(c.pe)andaPe(c,dt);else{anda1(c.i,dt);sacode(c,dt)}}else{segue(c,dt);const e=c.pe;if(e?.r){const x0=e.x,z0=e.z;e.x=damp(e.x,e.r[0],14,dt);e.z=damp(e.z,e.r[1],14,dt);e.h=wrap(e.h+wrap(e.r[2]-e.h)*(1-Math.exp(-14*dt)));e.v=damp(e.v,e.r[3],10,dt);e.a+=hypot(e.x-x0,e.z-z0)*3.1}}
  if(fase2==='joga'){if(manda())regras(dt);else{G.t=max(0,G.t-dt);TR.forEach((t,i)=>{andaCarreta(t,i,dt);if(t.s==='on')t.d-=dt})}
@@ -360,19 +451,19 @@ body.du #top,body.du #bd,body.du #hint,body.du #cv,body.du #pop,body.du #evb,bod
 .duC{flex:1 1 0;max-width:270px;min-width:0;height:54px;border-radius:14px;background:#ffffffeb;border-left:6px solid var(--c);display:flex;align-items:center;gap:4px;padding:0 6px 5px 5px;position:relative;overflow:hidden;font:600 12px/1.1 Saira,sans-serif}#duR{order:0!important}.duC{order:2}#duB{order:3}#duC2{flex:0 0 auto;padding:0 10px 4px 8px}#duC3{flex:0 1 auto;padding:0 10px 4px 8px}#duC2 b,#duC3 b{font:700 19px/1 "Saira Condensed",sans-serif}.duC i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ok);transform-origin:left}.duC i.m{background:#e06a00}.duC i.r{background:#c8261c}.duC.r{animation:pul2 .5s infinite alternate}
 .duC s{flex:0 1 40px;height:40px;min-width:0;border-radius:8px;background:#cfd9e0 center/cover no-repeat;position:relative;text-decoration:none}.duC s b,.duG s b{position:absolute;right:-1px;bottom:-1px;min-width:17px;height:17px;border-radius:6px;background:var(--ink);color:#fff;font:700 14px/17px "Saira Condensed",sans-serif;text-align:center}
 .duG{position:absolute;left:0;top:0;border-radius:12px;background:#ffffffeb;border:3px solid var(--c);padding:4px 5px 9px;display:flex;gap:4px;align-items:center;overflow:hidden;will-change:transform;font:700 22px/1 "Saira Condensed",sans-serif;white-space:nowrap}.duG s{width:32px;height:32px;border-radius:7px;background:#cfd9e0 center/cover no-repeat;position:relative;text-decoration:none}.duG i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ok);transform-origin:left}.duG i.m{background:#e06a00}.duG i.r{background:#ffd23d}
-.duG.r{background:#c8261c;border-color:#fff;color:#fff;box-shadow:0 0 0 3px #c8261c}.duG.r em{font-style:normal;font-size:27px;padding:0 3px;animation:pul2 .4s infinite alternate}.duG.l{padding:7px 10px 11px}.duC u{flex:0 1 auto;min-width:0;height:29px;padding:0 5px;display:grid;place-items:center;border-radius:6px;background:var(--c);color:#fff;font:700 17px/1 "Saira Condensed",sans-serif;text-decoration:none}.duC u.b{border-radius:15px}.duC u.p{box-shadow:0 0 0 2.5px #ffc21a}.duC u.k{opacity:.32;text-decoration:line-through}.duC em{font:700 12px/1 "Saira Condensed",sans-serif;font-style:normal;background:#c8261c;color:#fff;border-radius:5px;padding:4px 5px;flex:none}.duC s.k:after{content:"";position:absolute;inset:0;border-radius:8px;background:#138a4ed9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4 8-9'/%3E%3C/svg%3E") center/70% no-repeat}
+.duG.r{background:#c8261c;border-color:#fff;color:#fff;box-shadow:0 0 0 3px #c8261c}.duG.r em{font-style:normal;font-size:27px;padding:0 3px;animation:pul2 .4s infinite alternate}.duG.l{padding:7px 10px 11px}.duC u{flex:0 1 auto;min-width:0;height:29px;padding:0 5px;display:grid;place-items:center;border-radius:6px;background:var(--c);color:#fff;font:700 17px/1 "Saira Condensed",sans-serif;text-decoration:none}.duC u.b{border-radius:15px}.duC u.p{box-shadow:0 0 0 2.5px #ffc21a}.duC u.q{box-shadow:0 0 0 2.5px #2f7de0}.duC u.k{opacity:.32;text-decoration:line-through}.duC em{font:700 12px/1 "Saira Condensed",sans-serif;font-style:normal;background:#c8261c;color:#fff;border-radius:5px;padding:4px 5px;flex:none}.duC s.k:after{content:"";position:absolute;inset:0;border-radius:8px;background:#138a4ed9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4 8-9'/%3E%3C/svg%3E") center/70% no-repeat}
 #duB{order:4;flex:none;width:44px;height:44px;margin-top:5px;border-radius:12px;background:#ffffffeb;display:grid;place-items:center;padding:0;pointer-events:auto}#duB svg{width:24px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
 .duA{position:absolute;left:0;right:0;top:25%;display:grid;justify-items:center;gap:3px}.duA div{font:700 33px/1.05 "Saira Condensed",sans-serif;color:#fff;-webkit-text-stroke:5px #1b2530;paint-order:stroke fill;text-align:center;padding:0 10px;animation:sobe 1.9s both}.duA .ok{color:#7dff9b}.duA .no{color:#ff8d7d}.duA .f{color:#ffd23d}
 .duD{position:absolute;left:0;right:0;top:calc(72px + var(--st));display:grid;justify-items:center;font-weight:600;font-size:15px}.duD span{background:var(--ink);color:#fff;border-radius:11px;padding:5px 13px;border-bottom:4px solid var(--c);text-align:center;margin:0 10px}.duD span:empty{display:none}
 #duH.co.la .v0{right:50%}#duH.co.la .v1{left:50%}#duH.co:not(.la) .v1.duD{top:calc(50% + 10px)}#duH.co:not(.la) .v1.duA{top:68%}#duH.co:not(.la) .v0.duA{top:20%}#duL{position:absolute;background:var(--ink);display:none}#duH.co #duL{display:block;left:0;right:0;top:50%;height:6px;margin-top:-3px}#duH.co.la #duL{left:50%;right:auto;top:0;bottom:0;height:auto;width:6px;margin:0 0 0 -3px}
-#duN{position:absolute;inset:0;display:grid;place-items:center;font:700 150px/1 "Saira Condensed",sans-serif;color:#fff;-webkit-text-stroke:12px #1b2530;paint-order:stroke fill}#duF{position:absolute;right:calc(10px + var(--sr));top:calc(112px + var(--st));display:grid;gap:6px;justify-items:end}#duF button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:12px;background:#ffd23d;font-size:17px}#duH.co #duF{display:none}
+#duN{position:absolute;inset:0;display:grid;place-items:center;font:700 150px/1 "Saira Condensed",sans-serif;color:#fff;-webkit-text-stroke:12px #1b2530;paint-order:stroke fill}#duF{position:absolute;right:calc(10px + var(--sr));top:calc(112px + var(--st));display:grid;gap:6px;justify-items:end}#duF button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:12px;background:#ffd23d;font-size:17px}#duH.co #duF{display:none}#duH.pc #duF{top:auto;right:auto;left:calc(16px + var(--sl));bottom:calc(182px + var(--sb));justify-items:start}#duH.pc #duFo{order:-1}@media(max-height:480px){#duH.pc #duFo{position:absolute;left:100%;bottom:0;margin-left:7px;grid-template-columns:1fr 1fr;width:max-content}}
 #duAc{position:absolute;right:calc(16px + var(--sr));bottom:calc(270px + var(--sb));min-height:60px;padding:0 22px;border-radius:16px;background:#7a1fd1;color:#fff;font-size:23px;pointer-events:auto;box-shadow:0 4px 0 #4d1286}#duAc:active{transform:translateY(3px);box-shadow:none}#duH.co #duAc,body.tec #duAc{display:none}body.pe #ped,body.pe #gar,body.pe #vol,body.pe #zona{display:none!important}body.pe #joy{display:block!important}body.pe #duAc{bottom:calc(34px + var(--sb));min-height:96px;min-width:150px;font-size:27px}@media(max-height:480px){#duAc{bottom:calc(118px + var(--sb));right:calc(190px + var(--sr))}body.pe #duAc{right:calc(16px + var(--sr))}}
 @media(max-width:480px){#duT{flex-wrap:wrap}#duR{order:0;flex:1 0 calc(100% - 60px);justify-content:space-between;height:46px}#duR span{display:flex;align-items:baseline;gap:9px;font-size:27px}#duR em{font-size:17px}#duB{order:1;margin:1px 0 0}.duC{order:2!important;flex:1 1 40%;max-width:none;border-left-width:5px;height:50px}.duD{top:calc(16px + var(--tp,102px) + var(--st))}#duF{top:calc(56px + var(--tp,102px) + var(--st))}}@media(max-height:480px){#duT{top:calc(5px + var(--st))}.duD{top:calc(64px + var(--st));font-size:13.5px}#duF{top:calc(66px + var(--st))}}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div id="duH" hidden><div id="duE"><div class="bdx" id="bdx0"></div><div class="bdx" id="bdx1"></div></div><div id="duL"></div><div id="duT"><div class="duC" id="duC0" style="--c:${CTH[0]}"></div><div id="duR"><b id="duS"></b><span><b id="duP"></b><em id="duX"></em></span></div><div class="duC" id="duC1" style="--c:${CTH[1]}"></div><div class="duC" id="duC2" style="--c:#ff6a13" hidden></div><div class="duC" id="duC3" style="--c:#7a1fd1" hidden></div><button id="duB" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <button id="duAc" hidden></button><div class="duD v0" style="--c:${COR[0][2]}"><span id="duD0"></span></div><div class="duD v1" style="--c:${COR[1][2]}"><span id="duD1"></span></div><div class="duA" id="duM" aria-live="polite"></div><div class="duA v0" id="duM0"></div><div class="duA v1" id="duM1"></div><div id="duN" hidden></div><div id="duF"><button id="duFb">Falar</button><div id="duFo" style="display:grid;gap:6px" hidden></div></div></div><div id="du" role="dialog" aria-label="Modo dupla" hidden><div></div></div>`);
-FRASES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f;b.onclick=()=>{fala(i);$('duFo').hidden=true};$('duFo').append(b)});$('duFb').onclick=()=>$('duFo').hidden=!$('duFo').hidden;$('duB').onclick=()=>pausa('menu');$('duAc').onclick=()=>acao(eu);
-addEventListener('keydown',e=>{if(!DU.on||e.repeat||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(k==='escape'||k==='p')pausa(pausado?'':'menu');if(fase2==='joga'){if(k==='h'||k===' ')buz(eu);if(k==='m'&&modo==='coop')buz(1);if(k==='e')acao(eu);if(k==='enter'&&modo==='coop')acao(1);if(modo!=='coop'&&'123'.includes(k))fala(k-1)}});
+$('duFb').onclick=()=>{const o=$('duFo'),pc=modo==='pc';if(!o.hidden){o.hidden=true;return}o.textContent='';(pc?ORD.map(q=>q[0]):FRASES).forEach((f,i)=>{if(pc&&(i===2&&!G.on2||i===3&&!(G.pv.f>0&&G.pv.f<4)))return;const b=document.createElement('button');b.textContent=f;b.onclick=()=>{pc?manda1(i):fala(i);o.hidden=true};o.append(b)});o.hidden=false};$('duB').onclick=()=>pausa('menu');$('duAc').onclick=()=>acao(eu);
+addEventListener('keydown',e=>{if(!DU.on||e.repeat||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(k==='escape'||k==='p')pausa(pausado?'':'menu');if(fase2==='joga'){if(k==='h'||k===' ')buz(eu);if(k==='m'&&modo==='coop')buz(1);if(k==='e')acao(eu);if(k==='enter'&&modo==='coop')acao(1);if(modo==='pc'){if('1234'.includes(k))manda1(k-1)}else if(modo!=='coop'&&'123'.includes(k))fala(k-1)}});
 $('zona').addEventListener('pointerup',()=>{if(DU.on&&modo!=='coop'&&volT&&performance.now()-volT<220&&!inp.x)rodaBuz()},true);let ubz=0;const rodaBuz=()=>{const n=performance.now();if(n-ubz>250){ubz=n;buz(eu)}};
 const BDX=[$('bdx0'),$('bdx1')];
 const muda=(e,k,f)=>{if(e.k_!==k){e.k_=k;f(e)}};
@@ -387,12 +478,12 @@ function etiq(j,X,Y,w,h,alto){const m=VPc;TX.forEach((x,k)=>{const e=ET[j][k],t=
   const i=e.querySelector('i');if(i){const a=clamp(t.d/t.D,0,1);i.style.transform=`scaleX(${a.toFixed(3)})`;i.className=r?'r':a<.45?'m':''}e.className='duG l'+(r||sai&&!t.ok?' r':'');
   const ew=e.offsetWidth||90,eh=44;e.style.transform=`translate(${(X+clamp(sx-ew/2,6,w-ew-6)).toFixed(1)}px,${(Y+clamp(sy-eh,alto,h*(modo==='coop'?.9:.55)-eh)).toFixed(1)}px)`})}
 function painel2(){const la=innerWidth>=innerHeight,on=fase2==='joga'&&!pausado;$('duH').classList.toggle('la',la);set('duS',fmt(Math.ceil(G.t)));set('duP',mil(G.p));set('duX','combo x'+G.cb);$('duR').className=G.t<=20&&fase2==='joga'?'f':'';const pr=prim();
- TR.forEach((t,k)=>{const b=$('duC'+k),o=t.s==='on',r=o?clamp(t.d/t.D,0,1):1,u=o&&t.d<N.aviso,um=N.tempo-G.t<N.segunda;b.hidden=um&&t.s==='off';muda(b,JSON.stringify([t.s,t.ok,pr===k,t.o.map(p=>[p.a,p.on,J.some(c=>c.car===p)])]),()=>{b.innerHTML=t.s==='off'?'<span>Vem outra</span>':t.s==='out'?`<span>${t.ok?'Completa!':'Foi embora'}</span>`:(pr===k?'<em>1º</em>':'')+t.o.map(p=>`<u class="${p.bob?'b ':''}${p.on?'k':J.some(c=>c.car===p)?'p':''}" aria-label="${PROD[p.t]}, ${p.a}${p.on?', carregado':''}">${p.a}</u>`).join('')+'<i></i>'});
+ TR.forEach((t,k)=>{const b=$('duC'+k),o=t.s==='on',r=o?clamp(t.d/t.D,0,1):1,u=o&&t.d<N.aviso,um=N.tempo-G.t<N.segunda;b.hidden=um&&t.s==='off';muda(b,JSON.stringify([t.s,t.ok,pr===k,t.o.map(p=>[p.a,p.on,J.some(c=>c.car===p),modo==='pc'&&B.t===p])]),()=>{b.innerHTML=t.s==='off'?'<span>Vem outra</span>':t.s==='out'?`<span>${t.ok?'Completa!':'Foi embora'}</span>`:(pr===k?'<em>1º</em>':'')+t.o.map(p=>`<u class="${p.bob?'b ':''}${p.on?'k':J.some(c=>c.car===p)?'p':modo==='pc'&&B.t===p?'q':''}" aria-label="${PROD[p.t]}, ${p.a}${p.on?', carregado':''}">${p.a}</u>`).join('')+'<i></i>'});
   const i=b.querySelector('i');if(i){i.style.transform=`scaleX(${r.toFixed(3)})`;const kc=u?'r':r<.45?'m':'';if(i.className!==kc)i.className=kc}const kc='duC'+(u?' r':'');if(b.className!==kc)b.className=kc});
  {const b=$('duC2'),n=G.trv>0?N.cap:manda()?G.fl.length:G.nf|0,u=n>=N.cap-1;b.hidden=!G.on2;muda(b,n+'|'+(G.trv>0),()=>b.innerHTML=`<b>${G.trv>0?'Esteira travada':'Esteira '+n+'/'+N.cap}</b><i style="transform:scaleX(${n/N.cap})" class="${u?'r':n>2?'m':''}"></i>`);b.className='duC'+(u?' r':'')}
  {const b=$('duC3'),V=G.pv,n=k=>NOMC[PAR[V.par][k]];b.hidden=!V.f;if(V.f)muda(b,JSON.stringify([V.f,V.tem,V.src.map(p=>p&&p.c),V.vt*10|0]),()=>b.innerHTML='<b>'+(V.f===1?'Pulverizada: tragam '+V.src.filter(p=>p&&p.c===5).map(p=>p.a).join(' e '):V.f===2?[0,1].map(k=>n(k)+' '+V.tem[k]+'/'+V.quer[k]).join(' · '):V.f===3?'Filme '+V.vt.toFixed(1).replace('.',',')+'/'+VT:'Levem a pulverizada')+'</b><i style="background:#7a1fd1;transform:scaleX('+(V.f===2?V.al.length/NC:V.f===3?V.vt/VT:V.f===4?1:0)+')"></i>');const h=$('duT').offsetHeight;if(h!==G.tp){G.tp=h;$('duH').style.setProperty('--tp',h+'px')}}
  if(modo!=='coop'){const a=on?acaoDe(eu):'',b=$('duAc'),pe=!!J[eu].pe;b.hidden=!a;if(a&&b.textContent!==a)b.textContent=a;if(document.body.classList.contains('pe')!==pe){document.body.classList.toggle('pe',pe);$('joy').toggleAttribute('hidden',!pe&&!save.ctl);stops.forEach(f=>f())}}
- for(const i of[0,1]){const e=$('duD'+i),g=on&&local(i)?J[i].g:null;set('duD'+i,g?g.t:'');e.className=g&&g.k||''}
+ for(const i of[0,1]){const e=$('duD'+i),g=on&&eMeu(i)?J[i].g:null;set('duD'+i,g?g.t:'');e.className=g&&g.k||''}
  if(!on)for(const a of ET)for(const e of a)e.hidden=true;
  if(modo!=='coop'){const c=J[eu],g=on?c.g.g:0;set('gn',String(c.nv||1));$('gu').className=(g>0?'on ':'')+(c.ld>0?'p':'');$('gd').className=(g<0?'on ':'')+(c.ld<0?'p':'')}
  const n=$('duN');n.hidden=fase2!=='conta'||!!pausado;if(!n.hidden&&n.textContent!==String(cont))n.textContent=cont;$('vg').setAttribute('transform',`rotate(${(volA*140).toFixed(0)})`)}
@@ -400,7 +491,7 @@ function painel2(){const la=innerWidth>=innerHeight,on=fase2==='joga'&&!pausado;
 function vai(t){tela=t;pinta()}
 const jog=(i,s)=>`<div style="--c:${COR[i][2]}"><b>${esc(nomes[i])}</b><span class="${s==='Pronto'?'s':''}">${s}</span></div>`;
 function pinta(){const D=$('du'),B=D.firstElementChild;D.hidden=!tela;if(!tela){D.u='';return}let h='';
- if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Vocês dois no galpão da Ranqueada, abastecendo as carretas antes que elas saiam. Começa devagar, com uma por vez. Depois entram a esteira da produção, a carga pulverizada e, no fim, duas carretas juntas.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="bs" data-a="sai">Voltar</button>`;
+ if(tela==='inicio')h=`<h2>Jogar em dupla</h2><p>Duas máquinas no galpão da Ranqueada, abastecendo as carretas antes que elas saiam. Começa devagar, com uma por vez. Depois entram a esteira da produção, a carga pulverizada e, no fim, duas carretas juntas.</p><button class="op" data-a="coop"><b>Dupla co-op</b>Os dois no mesmo lugar. Uma tela dividida no PC ou na TV e cada celular vira um controle.</button><button class="op" data-a="online"><b>Dupla online</b>Cada um na sua tela, perto ou longe. Entre por QR code, código ou link.</button><button class="op" data-a="pc"><b>Dupla com o computador</b>Sozinho? O computador dirige a outra máquina e ajuda em todas as tarefas.</button><button class="bs" data-a="sai">Voltar</button>`;
  else if(tela==='coop'){const t=CEL.every(c=>c.on);h=`<h2>Dupla co-op</h2><p>No app do jogo, toque em <b>Usar como controle</b> e leia o seu QR code. Também funciona pela câmera do celular. ${toque()&&min(innerWidth,innerHeight)<600?'<span class="er">Melhor abrir esta tela no PC ou na TV.</span>':'Deixem os celulares no mesmo Wi-Fi do PC.'}</p><div class="qs">${CEL.map((c,i)=>`<div class="q" style="--c:${COR[i][2]}"><b>Jogador ${i+1}</b><div class="c ${c.on?'on':''}">${c.on?'Conectado':c.er?'Sem conexão':c.cod?qr((/^(localhost|127\.0\.0\.1|wilrehder\.github\.io)$/.test(location.hostname)?new URL('controle.html',location.href).href.split('#')[0]:SITE+'controle.html')+'#'+c.cod):'Preparando'}</div>${c.on?'Máquina '+COR[i][1]:i?'Teclado: setas, O sobe, L desce, Enter age':'Teclado: WASD, R sobe, F desce, E age'}${!c.on&&c.cod?`<br>Código: <strong>${c.cod}</strong>`:''}</div>`).join('')}</div>${CEL.some(c=>c.er)?`<p class="er">${NET()} No teclado já dá para jogar.</p>`:''}<button class="go ${t?'ok':''}" data-a="comeca">${t?'Começar':CEL.some(c=>c.on)?'Começar, um no teclado':'Começar no teclado'}</button><button class="bs" data-a="sai">Voltar</button>`}
  else if(tela==='online')h=`<h2>Dupla online</h2><p>Um cria a sala e chama o outro.</p><button class="go" data-a="cria" style="margin-bottom:20px">Criar sala</button><p style="margin-bottom:6px;font-weight:600">Recebeu um código?</p><div class="en"><input id="duI" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Código da sala" placeholder="K7P4"><button data-a="entra">Entrar</button></div>${sErr?`<p class="er" role="alert">${sErr}</p>`:''}<button class="bs" data-a="sai">Voltar</button>`;
  else if(tela==='sala'){const li=!!sC?.open;h=`<h2>${li?'Sala '+sala:modo==='anf'?'Chame sua dupla':'Entrando na sala '+sala}</h2>`;
@@ -409,19 +500,19 @@ function pinta(){const D=$('du'),B=D.firstElementChild;D.hidden=!tela;if(!tela){
   else if(!li)h+=`<p>${tentou?'Ainda tentando ligar os dois aparelhos.':'Procurando a sala.'}</p>`;
   else h+=`<div class="js">${jog(0,prontos[0]?'Pronto':'Esperando')}${jog(1,prontos[1]?'Pronto':'Esperando')}</div><button class="go ${prontos[eu]?'ok':''}" data-a="pronto">${prontos[eu]?'Pronto! Esperando o outro':'Estou pronto'}</button>`;h+='<button class="bs" data-a="sai">Sair</button>'}
  else if(tela==='pausa'){const r=pausado==='rede',c=pausado.startsWith('cel')?+pausado[3]:-1,s=r?max(0,20-(performance.now()-queda)/1000|0):0;
-  h=`<h2>${r?'A conexão caiu':c>=0?'Celular do Jogador '+(c+1)+' caiu':'Pausa'}</h2><p>${r?s?`Esperando ${esc(nomes[1-eu])} voltar: ${s} s. A partida continua de onde parou.`:`${esc(nomes[1-eu])} ainda não voltou. ${modo==='anf'?'Sala '+sala+'.':''}`:c>=0?'Volte para a página do controle nesse celular. O jogo está esperando.':'O tempo está parado para os dois.'}</p>${r?'':`<button class="go" data-a="volta">${c>=0?'Continuar no teclado':'Continuar'}</button>`}<button class="bs" data-a="sai">Sair da partida</button>`}
- else if(tela==='fim'){const n=N.estrelas.filter(v=>G.p>=v).length,k=modo==='conv'?'conv':'',rec=(save.du|0)<G.p;if(D.fimR!==rodada){D.fimR=rodada;D.rec=rec;if(rec){save.du=G.p;grava()}}
-  const l=(t,c)=>`<tr><td>${t}</td>${J.map(p=>`<td>${p.est[c]}</td>`).join('')}</tr>`;h=`<h2>${['Foi quase','Boa, dupla!','Dupla afiada!','Dupla perfeita!'][n]}</h2>${stars(n)}<div class="pt">${mil(G.p)}<small>pontos</small></div><p>${D.rec?'Novo recorde de vocês! ':''}${G.ch} ${G.ch===1?'carreta cheia':'carretas cheias'}, ${G.pe} ${G.pe===1?'perdida':'perdidas'}.${n<3?` Próxima estrela com ${mil(N.estrelas[n])}.`:''}</p><table><tr><td></td>${J.map((p,i)=>`<th style="--c:${COR[i][2]}">${esc(nomes[i])}</th>`).join('')}</tr>${l('Carregou','c')}${l('Guardou da esteira','g')}${l('Trocou equipamento','t')}${l('Buzinou','h')}${l('Trombadas','b')}</table>${modo==='coop'?'<button class="go" data-a="comeca">Jogar de novo</button>':`<button class="go ${prontos[eu]?'ok':''}" data-a="pronto">${prontos[eu]?'Pronto! Esperando o outro':prontos[1-eu]?'Jogar de novo, seu colega quer':'Jogar de novo'}</button>`}<button class="bs" data-a="sai">Sair</button>`}
+  h=`<h2>${r?'A conexão caiu':c>=0?'Celular do Jogador '+(c+1)+' caiu':'Pausa'}</h2><p>${r?s?`Esperando ${esc(nomes[1-eu])} voltar: ${s} s. A partida continua de onde parou.`:`${esc(nomes[1-eu])} ainda não voltou. ${modo==='anf'?'Sala '+sala+'.':''}`:c>=0?'Volte para a página do controle nesse celular. O jogo está esperando.':modo==='pc'?'O tempo está parado.':'O tempo está parado para os dois.'}</p>${r?'':`<button class="go" data-a="volta">${c>=0?'Continuar no teclado':'Continuar'}</button>`}<button class="bs" data-a="sai">Sair da partida</button>`}
+ else if(tela==='fim'){const n=N.estrelas.filter(v=>G.p>=v).length,k=modo==='conv'?'conv':'',ks=modo==='pc'?'dupc':'du',rec=(save[ks]|0)<G.p;if(D.fimR!==rodada){D.fimR=rodada;D.rec=rec;if(rec){save[ks]=G.p;grava()}}
+  const l=(t,c)=>`<tr><td>${t}</td>${J.map(p=>`<td>${p.est[c]}</td>`).join('')}</tr>`;h=`<h2>${['Foi quase','Boa, dupla!','Dupla afiada!','Dupla perfeita!'][n]}</h2>${stars(n)}<div class="pt">${mil(G.p)}<small>pontos</small></div><p>${D.rec?'Novo recorde! ':''}${G.ch} ${G.ch===1?'carreta cheia':'carretas cheias'}, ${G.pe} ${G.pe===1?'perdida':'perdidas'}.${n<3?` Próxima estrela com ${mil(N.estrelas[n])}.`:''}</p><table><tr><td></td>${J.map((p,i)=>`<th style="--c:${COR[i][2]}">${esc(nomes[i])}</th>`).join('')}</tr>${l('Carregou','c')}${l('Guardou da esteira','g')}${l('Trocou equipamento','t')}${l('Buzinou','h')}${l('Trombadas','b')}</table>${modo==='coop'||modo==='pc'?'<button class="go" data-a="comeca">Jogar de novo</button>':`<button class="go ${prontos[eu]?'ok':''}" data-a="pronto">${prontos[eu]?'Pronto! Esperando o outro':prontos[1-eu]?'Jogar de novo, seu colega quer':'Jogar de novo'}</button>`}<button class="bs" data-a="sai">Sair</button>`}
  if(D.u===h)return;const v=$('duI')?.value;D.u=h;B.className=tela==='coop'?'lg':'';B.innerHTML=h;if(v&&$('duI'))$('duI').value=v}
 function mostraFim(){prontos=[false,false];vai('fim');estado(1)}
 $('du').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;audio();
- if(a==='sai')sai();else if(a==='coop'){modo='coop';eu=0;nomes=['Jogador 1','Jogador 2'];vai('coop');CEL.forEach(abreCel)}else if(a==='online'){const p=sP;sP=sC=null;try{p?.destroy()}catch(x){}if(modo)sErr='';modo='';if(DU.on)sai();vai('online')}
+ if(a==='sai')sai();else if(a==='coop'){modo='coop';eu=0;nomes=['Jogador 1','Jogador 2'];vai('coop');CEL.forEach(abreCel)}else if(a==='pc'){modo='pc';eu=0;nomes=['Você','Computador'];comeca()}else if(a==='online'){const p=sP;sP=sC=null;try{p?.destroy()}catch(x){}if(modo)sErr='';modo='';if(DU.on)sai();vai('online')}
  else if(a==='cria')criaSala();else if(a==='entra')entraSala($('duI').value);else if(a==='comeca')comeca();else if(a==='volta')pausa('');
  else if(a==='pronto'){prontos[eu]=!prontos[eu];if(manda()){estado(1);juntos()}else rede({e:'pronto',v:prontos[eu]});if(tela)pinta()}
  else if(a==='convida'){const t='Bora jogar empilhadeira em dupla? Entra na minha sala, código '+sala+':',u=linkSala();const cp=()=>navigator.clipboard?.writeText(t+' '+u).then(()=>{$('duK').textContent='Convite copiado. Cole no WhatsApp.'},()=>{$('duK').textContent='Mande este código: '+sala});navigator.share?navigator.share({text:t,url:u}).catch(x=>{if(x.name!=='AbortError')cp()}):cp()}});
 $('du').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='duI')entraSala(e.target.value)});
 const abre2=()=>{audio();sErr='';vai('inicio')};
-DU={on:false,quadro,outros,guardar,aPe:i=>!!J[i]?.pe,acao,acaoDe,pint:null,bd:null,i:0,get v(){return{modo,fase:fase2,J,G,TR,tela,pausado,sala,CEL,nomes,prontos,rodada,P0,remoto,sErr,orf,repo}},entraSala,criaSala,N,comeca};
+DU={on:false,quadro,outros,guardar,aPe:i=>!!J[i]?.pe,acao,acaoDe,pint:null,bd:null,i:0,get v(){return{modo,fase:fase2,J,G,TR,tela,pausado,sala,CEL,nomes,prontos,rodada,P0,remoto,sErr,orf,repo,B}},entraSala,criaSala,N,comeca};
 $('bD').onclick=abre2;$('bD').hidden=mode!=='new'||st==='order';
 /* link do convite: já abre na sala. O toque em "Estou pronto" libera o som */
 const conv=()=>{const m=location.hash.match(/^#sala=([A-Za-z0-9]{4})$/);if(m&&!modo)entraSala(m[1])};conv();addEventListener('hashchange',conv);

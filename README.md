@@ -17,6 +17,7 @@ Duas empilhadeiras no galpão da Ranqueada, com a mesma direção, drift, garfo,
 - **3min25, carga pulverizada:** tragam dois pallets para a montagem. Um desce da máquina, bate o pallet caixa por caixa e passa o filme andando em volta. Com menos de 3 voltas ele fica frouxo e pode desmontar na curva.
 - **5min, duas carretas juntas:** a que sai primeiro vem marcada com 1º.
 
+- **Dupla com o computador:** você numa máquina e o computador na outra, com a mesma física. Ele escolhe carga, troca garfo e clamp, guarda da esteira, desce, bate o pallet e estrecha. Divide as carretas com você e obedece às ordens do botão Mandar (teclas 1 a 4 no PC).
 - **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD com R e F; setas com O e L).
 - **Usar como controle**: botão no menu do celular. Abre a câmera dentro do app, lê o QR code do PC ou da TV e vira o controle. Sem câmera, dá para digitar o código.
 - **Dupla online**: cada um na sua tela. Entra por QR code, código de 4 letras ou link.
