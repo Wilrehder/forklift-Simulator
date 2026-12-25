@@ -12,12 +12,14 @@ Carregue as carretas com três vidas. Quanto mais pontos, mais difícil fica, co
 
 Duas empilhadeiras no galpão da Ranqueada, com a mesma direção, drift, garfo, clamp e oficina. São 6 minutos para abastecer as carretas antes que elas saiam. Ninguém tem função fixa, e entra uma novidade por vez:
 
-- **Começo:** uma carreta por vez, com prazo folgado, para aprender.
-- **1min55, esteira da produção:** as cargas saem no canto esquerdo do pátio e vão para os quadros laranja. Com 5 paradas, a próxima trava a esteira.
+- **O pedido é dos dois.** A carreta pede produtos e quantidades, não endereços. O estoque libera um lote com sobra e qualquer carga marcada daquele produto serve. Não há setas no chão: a rota só aparece com o botão Rota (tecla G).
+- **Começo:** uma carreta por vez, com 4 cargas e prazo folgado. Os dois começam de garfo.
+- **1min35, cargas especiais:** pequenas (dá para empilhar e levar duas), gigantes (pesadas, e o pallet gigante tapa a visão) e frágeis (sem drift e sem batida).
+- **1min55, esteira da produção:** as cargas saem no canto esquerdo do pátio e vão para os quadros laranja, ou direto para a carreta que pede aquele produto, valendo mais. Com 5 paradas, a próxima trava a esteira.
 - **3min25, carga pulverizada:** tragam dois pallets para a montagem. Um desce da máquina, bate o pallet caixa por caixa e passa o filme andando em volta. Com menos de 3 voltas ele fica frouxo e pode desmontar na curva.
 - **5min, duas carretas juntas:** a que sai primeiro vem marcada com 1º.
 
-- **Dupla com o computador:** você numa máquina e o computador na outra, com a mesma física. Ele escolhe carga, troca garfo e clamp, guarda da esteira, desce, bate o pallet e estrecha. Divide as carretas com você e obedece às ordens do botão Mandar (teclas 1 a 4 no PC).
+- **Dupla com o computador:** você numa máquina e o computador na outra, com a mesma física. Ele escolhe carga, troca garfo e clamp, guarda da esteira, desce, bate o pallet e estrecha. Vê o que você foi buscar, pega outra coisa e obedece às ordens do botão Mandar (teclas 1 a 4 no PC).
 - **Dupla co-op**: um PC ou TV com a tela dividida. Cada jogador lê um QR code e o celular vira controle. Também dá no teclado (WASD com R e F; setas com O e L).
 - **Usar como controle**: botão no menu do celular. Abre a câmera dentro do app, lê o QR code do PC ou da TV e vira o controle. Sem câmera, dá para digitar o código.
 - **Dupla online**: cada um na sua tela. Entra por QR code, código de 4 letras ou link.
